@@ -79,7 +79,8 @@ extension PlaylistManager {
     /// The readable, supported files a playlist lists, in its order. When the sandbox
     /// blocks the folders holding the rest, asks once for access to them; the grant lasts
     /// until the app quits and is never stored. Entries whose files were renamed are matched
-    /// by `M3UTrackMatcher`; a playlist that still mostly fails to resolve is not played.
+    /// by `M3UTrackMatcher`. A playlist that still mostly fails to resolve is not played, unless
+    /// the files it resolved make up most of their folders (an album with tracks deleted).
     private func resolvePlaylistEntries(of playlistURL: URL) async -> (playable: [URL], missingCount: Int) {
         let name = playlistURL.lastPathComponent
         guard let content = readM3UContent(from: playlistURL) else {
@@ -121,7 +122,8 @@ extension PlaylistManager {
         )
 
         guard !entries.isEmpty,
-              Double(playable.count) / Double(entries.count) >= M3UTrackMatcher.minimumResolvedShare else {
+              Double(playable.count) / Double(entries.count) >= M3UTrackMatcher.minimumResolvedShare
+                || Self.coversItsFolders(playable) else {
             Logger.warning("Playlist '\(name)' does not match the files it points to; not playing it")
             NotificationManager.shared.addMessage(
                 .warning,
@@ -136,6 +138,17 @@ extension PlaylistManager {
             )
         }
         return (playable, entries.count - playable.count)
+    }
+
+    /// Whether `files` make up most of the audio files in the folders holding them. An album
+    /// with some tracks deleted still has a playlist listing them all; its remaining files
+    /// all resolve, while a playlist opened against an unrelated folder leaves most of that
+    /// folder unmatched.
+    private static func coversItsFolders(_ files: [URL]) -> Bool {
+        let folders = Set(files.map { $0.deletingLastPathComponent() })
+        let folderFiles = folders.reduce(0) { $0 + audioFiles(in: $1).count }
+        guard folderFiles > 0 else { return false }
+        return Double(Set(files).count) / Double(folderFiles) >= M3UTrackMatcher.minimumResolvedShare
     }
 
     /// Fills unresolved entries from the files in the folder each one points to.
