@@ -295,6 +295,11 @@ class PlaybackManager: NSObject, ObservableObject {
             isPlaying = true
         } else if let fullTrack = currentFullTrack, let track = currentTrack {
             startPlayback(of: fullTrack, lightweightTrack: track, queueIndex: restoredQueueIndex)
+        } else if let track = currentTrack, track.trackId == nil, restoredUITrack == nil {
+            // A file opened from Finder has no library record to wait for, so a finished
+            // one starts again from its file. (A restore's placeholder has no id either,
+            // but its record is still loading.)
+            startPlayback(of: nil, lightweightTrack: track, queueIndex: restoredQueueIndex)
         } else if currentTrack != nil {
             // Restored track still loading; resume() would no-op, so latch the intent
             pendingPlayOnRestore = true
@@ -560,7 +565,7 @@ class PlaybackManager: NSObject, ObservableObject {
     // MARK: - Private Methods
     
     private func startPlayback(
-        of fullTrack: FullTrack,
+        of fullTrack: FullTrack?,
         lightweightTrack: Track,
         queueIndex: Int? = nil
     ) {
@@ -574,10 +579,10 @@ class PlaybackManager: NSObject, ObservableObject {
         if let position = queueIndex ?? playlistManager.currentQueue.firstIndex(where: { $0.url == lightweightTrack.url }) {
             startQueue(at: position, resumeAt: resumeAt)
         } else {
-            startOffQueueTrack(lightweightTrack, url: fullTrack.url, resumeAt: resumeAt)
+            startOffQueueTrack(lightweightTrack, url: fullTrack?.url ?? lightweightTrack.url, resumeAt: resumeAt)
         }
         // adoptCurrentEntry kicks off an async fetch; we already have the record.
-        currentFullTrack = fullTrack
+        if let fullTrack { currentFullTrack = fullTrack }
     }
 
     private func startProgressUpdateTimer() {
