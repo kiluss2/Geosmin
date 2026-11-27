@@ -260,6 +260,7 @@ extension PlaylistManager {
         let positions = currentQueue.indices.filter { isTrashed(currentQueue[$0]) }
 
         var remove = removeFromQueue(at:)
+        var stopped = false
         if currentQueue.indices.contains(currentQueueIndex), isTrashed(currentQueue[currentQueueIndex]) {
             if let next = nextIndex(after: currentQueueIndex, skipping: isTrashed) {
                 playFromQueue(at: next)
@@ -267,10 +268,17 @@ extension PlaylistManager {
                 audioPlayer?.stop()
                 // Nothing plays any more, so the engine has no entry to keep in step.
                 remove = dropQueueEntry(at:)
+                stopped = true
             }
         }
         for index in positions.reversed() {
             remove(index)
+        }
+        if stopped {
+            // Leave a standby queue, as Clear Queue does. A cursor clamped onto another row
+            // would show it as current with nothing loaded, and a current row ignores the
+            // double-click that would play it.
+            currentQueueIndex = -1
         }
         return positions
     }
