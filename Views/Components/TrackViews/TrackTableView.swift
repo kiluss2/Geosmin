@@ -25,6 +25,8 @@ struct TrackTableView: View {
     @State private var trackFavorites: [Int64: Bool] = [:]
     @State private var sortGeneration = 0
     @State private var artistGroupingGeneration = 0
+    /// The row of the track that is playing, when this table lists it.
+    @State private var playingRowID: Track.ID?
     @FocusState private var isTableFocused: Bool
 
     @AppStorage("groupArtistTracksByAlbum")
@@ -55,6 +57,17 @@ struct TrackTableView: View {
     private static let currentTrackTitleFont = Font.system(size: 13, weight: .bold)
 
     var body: some View {
+        ScrollViewReader { proxy in
+            configuredTable
+                .overlay(alignment: .bottomTrailing) {
+                    if let playingRowID {
+                        locatePlayingTrackButton(rowID: playingRowID, proxy: proxy)
+                    }
+                }
+        }
+    }
+
+    private var configuredTable: some View {
         tableView
             .focused($isTableFocused)
             .contextMenu(forSelectionType: Track.ID.self) { selectedIDs in
@@ -135,6 +148,10 @@ struct TrackTableView: View {
             }
             .onChange(of: sortedTracks) {
                 rebuildArtistTrackSections()
+                updatePlayingRowID()
+            }
+            .onChange(of: playbackManager.currentTrack) {
+                updatePlayingRowID()
             }
             .onChange(of: fallbackSortOrder) {
                 rebuildArtistTrackSections()
@@ -148,6 +165,7 @@ struct TrackTableView: View {
             .onAppear {
                 initializeSortedTracks()
                 rebuildArtistTrackSections()
+                updatePlayingRowID()
                 hasInitializedCustomization = true
             }
             .onReceive(NotificationCenter.default.publisher(for: .playEntityTracks)) { notification in
@@ -387,6 +405,39 @@ struct TrackTableView: View {
         }
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, tableRowSize.rowHeight)
+    }
+
+    // MARK: - Locate Playing Track
+
+    /// Floats over the table's bottom-right corner while the playing track is in the list;
+    /// scrolls that row to the middle and selects it.
+    private func locatePlayingTrackButton(rowID: Track.ID, proxy: ScrollViewProxy) -> some View {
+        Button {
+            selection = [rowID]
+            withAnimation(.easeInOut(duration: AnimationDuration.standardDuration)) {
+                // Middle vertically, leading edge horizontally: `.center` would also
+                // scroll a wide table sideways, hiding the artwork and title columns.
+                proxy.scrollTo(rowID, anchor: UnitPoint(x: 0, y: 0.5))
+            }
+        } label: {
+            Image(systemName: "scope")
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 32, height: 32)
+                .background(.regularMaterial, in: Circle())
+                .overlay(Circle().strokeBorder(.separator))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Show Playing Track")
+        .accessibilityLabel("Show Playing Track")
+        // Clear of the vertical and horizontal scrollers.
+        .padding(.trailing, 24)
+        .padding(.bottom, 24)
+    }
+
+    private func updatePlayingRowID() {
+        let rowID = sortedTracks.first(where: isCurrentTrack)?.id
+        if rowID != playingRowID { playingRowID = rowID }
     }
 
     private var showsDiscGroups: Bool {
