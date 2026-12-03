@@ -108,6 +108,18 @@ struct EntityDetailView: View {
             }
         }
         .onDisappear { gradientTask?.cancel() }
+        // Tracks leave the library while the page is open (Move to Trash, a rescan).
+        .onReceive(NotificationCenter.default.publisher(for: .libraryDataDidChange)) { _ in
+            guard sessionTracks == nil, !isLoading else { return }
+            tracks = fetchLibraryTracks()
+        }
+        // A session album is a snapshot of the queue: drop the tracks that left it.
+        .onReceive(playlistManager.$currentQueue) { queue in
+            guard sessionTracks != nil, !tracks.isEmpty else { return }
+            let queuedPaths = Set(queue.map { $0.url.standardizedFileURL.path })
+            let remaining = tracks.filter { queuedPaths.contains($0.url.standardizedFileURL.path) }
+            if remaining.count != tracks.count { tracks = remaining }
+        }
         .onChange(of: colorScheme) {
             updateGradientColors()
         }
@@ -485,30 +497,7 @@ extension EntityDetailView {
     private func loadTracks() {
         isLoading = true
 
-        let fetchedTracks: [Track]
-
-        if let sessionTracks {
-            fetchedTracks = sessionTracks
-        } else if let pinnedItem = pinnedItem {
-            // When pinnedItem is provided, use the unified pinned item track loader
-            fetchedTracks = libraryManager.databaseManager.getTracksForPinnedItem(pinnedItem)
-        } else if entity is ArtistEntity {
-            fetchedTracks = libraryManager.databaseManager.getTracksForArtistEntity(entity.name)
-        } else if let albumEntity = entity as? AlbumEntity {
-            fetchedTracks = libraryManager.databaseManager.getTracksForAlbumEntity(albumEntity)
-        } else if let categoryEntity = entity as? CategoryEntity {
-            // Reached when a Discover genre/decade tile is opened, where no PinnedItem
-            // exists. Genres resolve via the denormalized `tracks.genre` column and
-            // decades via a year range; see DMQueries.getTracksByFilterType.
-            fetchedTracks = libraryManager.databaseManager.getTracksByFilterType(
-                categoryEntity.filterType,
-                value: categoryEntity.name
-            )
-        } else {
-            // FolderEntity only ever arrives through the pinned path above, which
-            // has its own loader; there is no path-based lookup here by design.
-            fetchedTracks = []
-        }
+        let fetchedTracks = sessionTracks ?? fetchLibraryTracks()
 
         globalFallbackSortOrder = TrackSortPreferences.loadGlobal()
 
@@ -531,6 +520,29 @@ extension EntityDetailView {
         }
 
         self.isLoading = false
+    }
+
+    private func fetchLibraryTracks() -> [Track] {
+        if let pinnedItem = pinnedItem {
+            // When pinnedItem is provided, use the unified pinned item track loader
+            return libraryManager.databaseManager.getTracksForPinnedItem(pinnedItem)
+        } else if entity is ArtistEntity {
+            return libraryManager.databaseManager.getTracksForArtistEntity(entity.name)
+        } else if let albumEntity = entity as? AlbumEntity {
+            return libraryManager.databaseManager.getTracksForAlbumEntity(albumEntity)
+        } else if let categoryEntity = entity as? CategoryEntity {
+            // Reached when a Discover genre/decade tile is opened, where no PinnedItem
+            // exists. Genres resolve via the denormalized `tracks.genre` column and
+            // decades via a year range; see DMQueries.getTracksByFilterType.
+            return libraryManager.databaseManager.getTracksByFilterType(
+                categoryEntity.filterType,
+                value: categoryEntity.name
+            )
+        } else {
+            // FolderEntity only ever arrives through the pinned path above, which
+            // has its own loader; there is no path-based lookup here by design.
+            return []
+        }
     }
 
     private func pinEntity() {
