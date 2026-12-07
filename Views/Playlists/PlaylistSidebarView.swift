@@ -34,7 +34,7 @@ struct PlaylistSidebarView: View {
             }
         } message: {
             if let playlist = playlistToDelete {
-                Text("Are you sure you want to delete \"\(DefaultPlaylists.displayName(for: playlist))\"? This action cannot be undone.")
+                Text(playlistManager.deletionWarning(for: playlist))
             }
         }
         .onAppear {
@@ -175,7 +175,7 @@ struct PlaylistSidebarView: View {
     private var allPlaylistItems: [PlaylistSidebarItem] {
         playlistManager.playlists
             .filter { libraryManager.hasLocalMusic || $0.type == .stations }
-            .map { PlaylistSidebarItem(playlist: $0) }
+            .map { PlaylistSidebarItem(playlist: $0, fileMark: playlistManager.fileMark(for: $0.id)) }
     }
 
     // MARK: - Reorder Playlists

@@ -228,10 +228,10 @@ struct PlaylistSidebarItem: SidebarItem {
     let count: Int?
     let playlist: Playlist
 
-    init(playlist: Playlist) {
+    init(playlist: Playlist, fileMark: PlaylistFileMark = .none) {
         self.id = playlist.id
         self.title = DefaultPlaylists.displayName(for: playlist)
-        self.icon = Icons.defaultPlaylistIcon(for: playlist)
+        self.icon = fileMark.icon ?? Icons.defaultPlaylistIcon(for: playlist)
         self.playlist = playlist
 
         // Set subtitle and count based on playlist type

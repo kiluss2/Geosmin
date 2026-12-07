@@ -249,6 +249,8 @@ struct PlaylistDetailView: View {
                             .foregroundColor(.secondary)
                     }
                 }
+
+                PlaylistFileStatusView(playlistID: playlist.id, sync: playlistManager.folderSync)
             }
         }
     }

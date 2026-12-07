@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the logic tests. The app has no test target: each folder under Tests/ holds a
-# main.swift that is compiled together with the dependency-free source it checks.
+# main.swift that is compiled together with the dependency-free sources it checks.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,3 +11,10 @@ swiftc -O -o "$out/EntitySearchTests" \
     "$root/Core/EntitySearch.swift" \
     "$root/Tests/EntitySearchTests/main.swift"
 "$out/EntitySearchTests"
+
+swiftc -O -o "$out/PlaylistFileTests" \
+    "$root"/Core/PlaylistFile/*.swift \
+    "$root/Managers/Playlist/M3UTrackMatcher.swift" \
+    "$root"/Tests/Support/*.swift \
+    "$root"/Tests/PlaylistFileTests/*.swift
+"$out/PlaylistFileTests"

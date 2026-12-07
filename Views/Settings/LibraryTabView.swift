@@ -75,9 +75,12 @@ struct LibraryTabView: View {
                 foldersSection
                 resetRow
             }
+
+            if let folderSync = AppCoordinator.shared?.playlistManager.folderSync {
+                PlaylistFoldersSection(sync: folderSync)
+            }
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
         .padding(5)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(refreshOverlay)

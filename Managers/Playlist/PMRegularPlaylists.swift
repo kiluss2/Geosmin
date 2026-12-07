@@ -77,6 +77,9 @@ extension PlaylistManager {
                             ?? createdPlaylist.sortOrder
                     }
                     try await dbManager.savePlaylistAsync(persisted)
+                    // With a playlist folder set, the playlist lives in a file there; the
+                    // tracks below are then written to that file.
+                    _ = await folderSync.createFile(for: persisted)
                 }
             } catch {
                 Logger.error("Failed to save new playlist: \(error)")
@@ -90,68 +93,49 @@ extension PlaylistManager {
         return createdPlaylist
     }
     
-    /// Delete a playlist
+    /// Delete a playlist. A file-backed playlist's file goes to the Trash first; when the
+    /// file cannot be reached the playlist stays.
     func deletePlaylist(_ playlist: Playlist) {
         // Only allow deletion of user-editable playlists
         guard playlist.isUserEditable else {
             Logger.warning("Cannot delete system playlist: \(playlist.name)")
             return
         }
-        
-        // Remove from memory
-        playlists.removeAll { $0.id == playlist.id }
-        
-        // Remove from database
-        Task {
-            do {
-                // Remove the playlist from pinned items if needed
-                await handlePlaylistDeletionForPinnedItems(playlist.id)
-                
-                // Remove the playlist from db
-                if let dbManager = libraryManager?.databaseManager {
-                    try await dbManager.deletePlaylist(playlist.id)
-                }
-            } catch {
-                Logger.error("Failed to delete playlist from database: \(error)")
-            }
+
+        guard folderSync.isLinked(playlist.id) else {
+            deletePlaylistInApp(playlist.id)
+            return
+        }
+        Task { @MainActor in
+            guard await self.folderSync.trashFile(of: playlist.id) else { return }
+            self.deletePlaylistInApp(playlist.id)
         }
     }
-    
-    /// Rename a playlist
+
+    /// Rename a playlist. A file-backed playlist's file is renamed first; when that is
+    /// refused the playlist keeps its name.
     func renamePlaylist(_ playlist: Playlist, newName: String) {
         guard playlist.isUserEditable else {
             Logger.warning("Cannot rename system playlist: \(playlist.name)")
             return
         }
-        
-        if let index = playlists.firstIndex(where: { $0.id == playlist.id }) {
-            var updatedPlaylist = playlists[index]
-            updatedPlaylist.name = newName
-            updatedPlaylist.dateModified = Date()
-            playlists[index] = updatedPlaylist
-            
-            // Save to database
-            Task {
-                do {
-                    if let dbManager = libraryManager?.databaseManager {
-                        try await dbManager.updatePlaylistMetadata(updatedPlaylist)
 
-                        if let pinnedIndex = libraryManager?.pinnedItems.firstIndex(where: {
-                            $0.itemType == .playlist && $0.playlistId == playlist.id
-                        }) {
-                            await MainActor.run {
-                                libraryManager?.pinnedItems[pinnedIndex].displayName = newName
-                            }
-                        }
-                    }
-                } catch {
-                    Logger.error("Failed to save renamed playlist: \(error)")
-                }
-            }
+        guard folderSync.isLinked(playlist.id) else {
+            renamePlaylistInApp(playlist.id, to: newName)
+            return
+        }
+        Task { @MainActor in
+            guard await self.folderSync.renameFile(of: playlist.id, to: newName) else { return }
+            self.renamePlaylistInApp(playlist.id, to: newName)
         }
     }
-    
+
     internal func addTrackToRegularPlaylist(track: Track, playlistID: UUID) async {
+        if await isFileBacked(playlistID) {
+            _ = await folderSync.apply(.add([track.trackId].compactMap { $0 }), to: playlistID)
+            return
+        }
+
         guard let index = playlists.firstIndex(where: { $0.id == playlistID }),
               playlists[index].type == .regular,
               playlists[index].isContentEditable else {
@@ -196,6 +180,11 @@ extension PlaylistManager {
     }
     
     internal func removeTrackFromRegularPlaylist(track: Track, playlistID: UUID) async {
+        if await isFileBacked(playlistID) {
+            _ = await folderSync.apply(.remove(Set([track.trackId].compactMap { $0 })), to: playlistID)
+            return
+        }
+
         guard let index = playlists.firstIndex(where: { $0.id == playlistID }),
               playlists[index].type == .regular,
               playlists[index].isContentEditable,
@@ -225,6 +214,11 @@ extension PlaylistManager {
     
     /// Add multiple tracks to a playlist
     func addTracksToPlaylist(tracks: [Track], playlistID: UUID) async {
+        if await isFileBacked(playlistID) {
+            _ = await folderSync.apply(.add(tracks.compactMap(\.trackId)), to: playlistID)
+            return
+        }
+
         guard let index = playlists.firstIndex(where: { $0.id == playlistID }),
               playlists[index].type == .regular,
               playlists[index].isContentEditable else {
@@ -269,6 +263,11 @@ extension PlaylistManager {
     
     /// Remove multiple tracks from a playlist efficiently
     func removeTracksFromPlaylist(tracks: [Track], playlistID: UUID) async {
+        if await isFileBacked(playlistID) {
+            _ = await folderSync.apply(.remove(Set(tracks.compactMap(\.trackId))), to: playlistID)
+            return
+        }
+
         guard let index = playlists.firstIndex(where: { $0.id == playlistID }),
               playlists[index].type == .regular,
               playlists[index].isContentEditable else {
@@ -309,6 +308,11 @@ extension PlaylistManager {
     /// objects (preserving their loaded artwork/state) for hot playlists, and persists the
     /// positions to the database. Cold playlists reload lazily, so only the DB is updated.
     func applyPlaylistTrackOrder(playlistID: UUID, orderedTrackIds: [Int64]) async {
+        if await isFileBacked(playlistID) {
+            _ = await folderSync.apply(.reorder(orderedTrackIds), to: playlistID)
+            return
+        }
+
         guard let index = playlists.firstIndex(where: { $0.id == playlistID }),
               playlists[index].type == .regular,
               playlists[index].isContentEditable,

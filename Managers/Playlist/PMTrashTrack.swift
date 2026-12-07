@@ -76,6 +76,8 @@ extension PlaylistManager {
         Logger.info("Moved to the Trash: \(url.path)")
 
         let queuePositions = await MainActor.run { removeQueueEntries(forTrashedFileAt: url) }
+        // While the library still knows the track, so its line in each file can be told apart.
+        await removeFromPlaylistFiles(playlistEntries)
         if let libraryTrack {
             await removeFromLibrary(libraryTrack, trashedFileAt: url)
         }
@@ -150,6 +152,9 @@ extension PlaylistManager {
         Logger.info("Put back from the Trash: \(trashed.originalURL.path)")
 
         let libraryTrack = trashed.track.trackId != nil ? await restoreToLibrary(trashed) : nil
+        if let restoredID = libraryTrack?.trackId {
+            await returnToPlaylistFiles(trashed.playlistEntries, as: restoredID)
+        }
         let restoredTrack = libraryTrack ?? trashed.track
         await MainActor.run {
             for position in trashed.queuePositions {
@@ -203,6 +208,25 @@ extension PlaylistManager {
     private func redoMoveToTrash(_ trashed: TrashedTrack) async {
         let current = await libraryManager?.databaseManager.findTrackByPath(trashed.originalURL.path)
         await moveToTrash(current ?? trashed.track)
+    }
+
+    // MARK: - Playlist Files
+
+    /// Takes the trashed track out of the file of every file-backed playlist that held it.
+    /// A file that cannot be reached now loses the entry in the sync that next reaches it.
+    private func removeFromPlaylistFiles(_ entries: [PlaylistTrack]) async {
+        for entry in entries {
+            guard let playlistID = UUID(uuidString: entry.playlistId), await isFileBacked(playlistID) else { continue }
+            _ = await folderSync.apply(.remove([entry.trackId]), to: playlistID, announcingFailure: false)
+        }
+    }
+
+    /// Puts the restored track back where it was in each of those files.
+    private func returnToPlaylistFiles(_ entries: [PlaylistTrack], as trackID: Int64) async {
+        for entry in entries {
+            guard let playlistID = UUID(uuidString: entry.playlistId), await isFileBacked(playlistID) else { continue }
+            _ = await folderSync.apply(.insert(trackID, at: entry.position), to: playlistID, announcingFailure: false)
+        }
     }
 
     // MARK: - Files

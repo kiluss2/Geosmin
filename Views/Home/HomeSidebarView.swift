@@ -66,7 +66,7 @@ struct HomeSidebarView: View {
             }
         } message: {
             if let playlist = playlistToDelete {
-                Text("Are you sure you want to delete \"\(DefaultPlaylists.displayName(for: playlist))\"? This action cannot be undone.")
+                Text(playlistManager.deletionWarning(for: playlist))
             }
         }
         .onAppear {

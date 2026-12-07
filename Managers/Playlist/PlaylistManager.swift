@@ -84,6 +84,9 @@ class PlaylistManager: ObservableObject {
     // MARK: - Dependencies
     internal weak var audioPlayer: PlaybackManager?
 
+    /// Keeps the playlists of the chosen playlist folders and their files the same thing.
+    let folderSync = PlaylistFolderSync()
+
     // MARK: - Initialization
     init() {
         // Don't load playlists yet - wait until libraryManager is set
@@ -97,6 +100,7 @@ class PlaylistManager: ObservableObject {
         self.libraryManager = manager
         Logger.info("Library manager set, loading playlists...")
         loadPlaylists()
+        Task { @MainActor in self.folderSync.start(playlistManager: self) }
     }
 
     // MARK: - Convenience Methods

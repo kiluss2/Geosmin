@@ -295,6 +295,31 @@ enum DatabaseMigrator {
         // MARK: - Future Migrations
         // Add new migrations here as: migrator.registerMigration("v14_description") { db in ... }
 
+        // MARK: - Fork Migrations
+        // Kept last and named apart from upstream's `vN_` series, so a later upstream
+        // migration never collides with one. They only create tables of their own: a build
+        // without them ignores both the tables and the migration name.
+        migrator.registerMigration("fork_v1_playlist_files") { db in
+            try db.create(table: "playlist_folders", ifNotExists: true) { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("path", .text).notNull().unique()
+                t.column("bookmark_data", .blob)
+                t.column("date_added", .datetime).notNull()
+            }
+            try db.create(table: "playlist_files", ifNotExists: true) { t in
+                t.column("playlist_id", .text).primaryKey()
+                    .references("playlists", column: "id", onDelete: .cascade)
+                t.column("folder_id", .integer).notNull()
+                    .references("playlist_folders", column: "id", onDelete: .cascade)
+                t.column("relative_path", .text).notNull()
+                t.column("content_hash", .text)
+                t.column("library_revision", .text)
+                t.column("missing_count", .integer).notNull().defaults(to: 0)
+                t.uniqueKey(["folder_id", "relative_path"])
+            }
+            Logger.info("fork_v1_playlist_files migration completed")
+        }
+
         return migrator
     }
     // swiftlint:enable function_body_length

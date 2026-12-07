@@ -229,6 +229,7 @@ struct ContentView: View {
             )
             .environmentObject(playlistManager)
         }
+        .modifier(PlaylistRemovalConfirmation(sync: playlistManager.folderSync))
         .sheet(isPresented: $playlistManager.showingRegularPlaylistEditor) {
             RegularPlaylistEditorSheet(
                 isPresented: $playlistManager.showingRegularPlaylistEditor,
