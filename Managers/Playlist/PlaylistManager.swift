@@ -87,6 +87,9 @@ class PlaylistManager: ObservableObject {
     /// Keeps the playlists of the chosen playlist folders and their files the same thing.
     let folderSync = PlaylistFolderSync()
 
+    /// The last undoable playlist edit asked for; the next one waits for it.
+    var pendingPlaylistEdit: Task<Void, Never>?
+
     // MARK: - Initialization
     init() {
         // Don't load playlists yet - wait until libraryManager is set

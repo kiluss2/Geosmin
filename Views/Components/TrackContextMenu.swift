@@ -453,8 +453,8 @@ enum TrackContextMenu {
         if case .playlist(let playlist) = currentContext, playlist.type == .regular {
             items.append(.divider)
             items.append(.button(title: String(localized: "Remove from Playlist"), role: .destructive) {
-                Task {
-                    await playlistManager.removeTracksFromPlaylist(tracks: tracks, playlistID: playlist.id)
+                Task { @MainActor in
+                    playlistManager.removeFromPlaylist(tracks, playlistID: playlist.id)
                 }
             })
         }

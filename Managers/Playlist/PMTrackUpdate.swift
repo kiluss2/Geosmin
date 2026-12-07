@@ -92,7 +92,7 @@ extension PlaylistManager {
                 if add {
                     await addTrackToRegularPlaylist(track: track, playlistID: playlist.id)
                 } else {
-                    await removeTrackFromRegularPlaylist(track: track, playlistID: playlist.id)
+                    await MainActor.run { removeFromPlaylist([track], playlistID: playlist.id) }
                 }
             }
         }
