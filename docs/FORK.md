@@ -1,0 +1,158 @@
+# What this fork adds
+
+This fork (`kiluss2/Petrichor`, branch `feature/open-files-from-finder`) carries features
+that upstream Petrichor does not have. It branched from upstream `main` at `36236c5`
+("Update Project Settings (#423)", 2026-11-11). Each section says what the feature does,
+where to find it in the app, where its code lives and which commits made it.
+
+When a feature is added or changed, update its section here in the same commit.
+
+| # | Feature | Since | Commits |
+|---|---------|-------|---------|
+| 1 | [Open audio files and M3U playlists from Finder](#1-open-audio-files-and-m3u-playlists-from-finder) | 2026-11-17 | `c3ce9c0` `c65be20` `912352f` |
+| 2 | [Move to Trash, with Undo](#2-move-to-trash-with-undo) | 2026-11-17 | `c3ce9c0` `48ef351` `2f1038e` `15b5a7c` |
+| 3 | [Go to > Albums for every track](#3-go-to--albums-for-every-track) | 2026-11-17 | `c3ce9c0` |
+| 4 | [Scroll to the playing track](#4-scroll-to-the-playing-track) | 2026-12-03 | `f49559c` |
+| 5 | [Search Home pages in place](#5-search-home-pages-in-place) | 2026-12-07 | `9f2680a` |
+| 6 | [Playlist folders: playlists kept in step with M3U files](#6-playlist-folders-playlists-kept-in-step-with-m3u-files) | 2026-12-07 | `db05849` `7ab19d6` |
+| 7 | [Undo removing tracks from a playlist](#7-undo-removing-tracks-from-a-playlist) | 2026-12-07 | `e87cce6` |
+
+## 1. Open audio files and M3U playlists from Finder
+
+Petrichor appears in Finder's **Open With** menu for audio files and `.m3u` / `.m3u8`
+playlists.
+
+- Opened files play for the session only and are never added to the library. A file that
+  is already in the library plays from its library record.
+- When the sandbox blocks the entries of an M3U, the app asks once for access to the folder.
+- Entries whose files were renamed are matched to the files in the playlist's folder by
+  track number, `#EXTINF` length and normalized title. In-app playlist import uses the same
+  matching.
+- A playlist that resolves under 80% of its entries is refused, unless the files it did
+  resolve make up at least 80% of the audio files in their folders (an album that lost some
+  tracks still plays; a playlist opened against an unrelated folder does not).
+- The main window comes forward, onto the active Space, when files arrive.
+- A session track that finished can be played again from its file.
+
+Code: `Managers/Playlist/PMOpenedFiles.swift`, `M3UTrackMatcher.swift`, `PMImportExport.swift`,
+`PMSessionAlbum.swift`, `Application/AppDelegate.swift`, document types in
+`Configuration/Info.plist`.
+
+## 2. Move to Trash, with Undo
+
+Right-click a track in a track list, the player bar or the play queue: **Move to Trash**.
+
+- A confirmation comes first. The file goes to the Trash and the track leaves the library,
+  every playlist and the play queue.
+- **Edit > Undo** (⌘Z) asks before putting the file back, then restores the library record,
+  favorite, play count, dates, playlist positions and queue entries. **Redo** trashes it
+  again.
+- Trashing the last playing track leaves the queue on standby instead of marking another
+  row as playing.
+- An album page in Home and an open playlist reload after a trash or a put-back, so they
+  never list a track that is gone or show "Empty Playlist" for one that still has tracks.
+
+Code: `Managers/Playlist/PMTrashTrack.swift`, `Managers/Database/DMTrashRestore.swift`,
+`Views/Components/TrackContextMenu.swift`, `Views/Home/EntityDetailView.swift`,
+`Managers/Playlist/PlaylistManager.swift` (`loadPlaylists()`).
+
+## 3. Go to > Albums for every track
+
+The track menu's **Go to > Albums** opens the album page in Home for every track. For a
+track opened from Finder, Go to offers only what the library holds, and Albums falls back
+to an album gathered from the play queue tracks that share its album and album artist.
+
+Code: `Views/Components/TrackContextMenu.swift`, `Managers/Playlist/PMSessionAlbum.swift`,
+`Views/Home/HomeView.swift`.
+
+## 4. Scroll to the playing track
+
+A floating button in the bottom-right corner of a track table, shown while the playing
+track is in that list, scrolls its row to the middle and selects it.
+
+Code: `Views/Components/TrackViews/TrackTableView.swift`.
+
+## 5. Search Home pages in place
+
+Typing in the toolbar search on Home > Albums, Artists (or any other category grid), Tracks
+or a pinned playlist narrows that page. Other pages still hand the search to the Library
+tab, as upstream does.
+
+- On a grid, cards that match by their own text come first. Cards brought in only by a
+  matched track follow, each with a line naming the title or field that matched.
+- A new search closes an open detail page and scrolls the grid to the top.
+
+Code: `Core/EntitySearch.swift` (matching and ordering, Foundation only),
+`Views/Home/EntityGridSearch.swift`, `Views/Home/HomeSidebarItem+Search.swift`,
+`Models/Enums/LibraryFilterType+Search.swift`, `Views/Components/EntityGridView.swift`.
+
+## 6. Playlist folders: playlists kept in step with M3U files
+
+**Settings > Library > Playlist Folders.** Every `.m3u` / `.m3u8` file in a chosen folder
+is shown as a playlist, and the file is the source of truth.
+
+- **Sync.** A sync reads each file, resolves every entry to a library track, repairs the
+  file and sets the playlist to the result. It runs at launch, when the app becomes active,
+  after a library scan and when a folder is added.
+- **Edits in the app** (add, remove, reorder, rename, delete, create, Move to Trash and its
+  Undo) are applied on top of the file as it is on disk, so a change made by another player
+  is never overwritten with the app's older copy.
+- **Repairs.** An entry whose file moved or was renamed points at it again. An entry with no
+  file and nothing like it in the library is removed, but only while every music folder is
+  reachable and no scan is running, and never more than 20% of a file (and more than 5
+  entries) without asking. An entry the app cannot be sure about stays exactly as written.
+- **File format written.** `#EXTM3U`, `#EXTINF:<seconds>,<artist> - <title>`, paths relative
+  to the playlist's folder with `/` separators, CRLF line ends, UTF-8, and a byte order mark
+  for `.m3u` only. The same file reads on macOS, Windows and Android.
+- **Safety.** Before the first write to a file, its original is copied to
+  `Playlist File Originals/` in the app's data folder (Settings shows a button to reveal it).
+  A folder that cannot be reached locks its playlists and nothing is written. A folder that
+  holds the music library, or overlaps another playlist folder, is refused.
+- **Changes outside the app.** A file renamed outside the app is followed. A file deleted
+  outside the app removes its playlist after two syncs in a row miss it.
+
+Code: `Core/PlaylistFile/` (file format, resolving, planning: Foundation only),
+`Managers/Playlist/PlaylistFolderSync.swift` (the engine), `PlaylistFolderAccess.swift`,
+`PlaylistFileBackup.swift`, `PMPlaylistFiles.swift`, `Managers/Database/DMPlaylistFiles.swift`,
+`Views/Settings/PlaylistFoldersSection.swift`, `Views/Playlists/PlaylistFileStatusView.swift`,
+`PlaylistSyncReportSheet.swift`, `PlaylistRemovalConfirmation.swift`.
+
+Database: the migration `fork_v1_playlist_files` adds the tables `playlist_folders` and
+`playlist_files`. It only creates tables, so a build without it still opens the database.
+
+Known limits:
+
+- Undo of a trashed track that sat at the top of a playlist lands below entries the app
+  left as written at the top of the file.
+- One sync asks the "Remove N entries?" question for one playlist only; the others wait for
+  the next sync.
+- Removing a folder and adding it again can leave an extra playlist beside a file of the
+  same name.
+- "Reset all library data" keeps the playlist folders.
+- Reordering by drag in a file-backed playlist was not exercised on the app.
+
+## 7. Undo removing tracks from a playlist
+
+**Remove from Playlist**, and the checked playlist under **Add to Playlist** (which removes
+the track), can be taken back with **Edit > Undo** (⌘Z). The tracks return to the positions
+they had and to the dates they were added on, since a playlist sorts by date added unless
+told otherwise. **Redo** removes them again. A playlist backed by a file gets the same
+change in its file.
+
+Adding a track to a playlist is not undoable.
+
+Code: `Managers/Playlist/PMRemoveFromPlaylist.swift`, `Managers/Database/DMPlaylistOrder.swift`,
+`Core/PlaylistFile/PlaylistOrder.swift`.
+
+## Tests
+
+The project has no test target. Logic that needs only Foundation lives in `Core/` and is
+checked by plain Swift programs:
+
+```sh
+sh Tests/run.sh
+```
+
+It compiles `Core/EntitySearch.swift` and `Core/PlaylistFile/` with the checks in `Tests/`
+and prints one `PASS` line per program. Everything else was verified by hand on a Debug
+build.
