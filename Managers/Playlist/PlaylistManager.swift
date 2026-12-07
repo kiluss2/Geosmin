@@ -163,7 +163,15 @@ class PlaylistManager: ObservableObject {
             return
         }
         
-        playlists = sortPlaylists(dbManager.loadAllPlaylists())
+        // The fresh list comes without tracks; they load when a playlist is opened. A regular
+        // playlist that was open keeps showing, so its tracks are read again here: its page
+        // would otherwise say "Empty Playlist" until another playlist is opened and closed.
+        let loadedIDs = Set(playlists.filter { $0.type == .regular && !$0.tracks.isEmpty }.map(\.id))
+        var reloaded = sortPlaylists(dbManager.loadAllPlaylists())
+        for index in reloaded.indices where loadedIDs.contains(reloaded[index].id) {
+            reloaded[index].tracks = dbManager.loadTracksForPlaylist(reloaded[index].id)
+        }
+        playlists = reloaded
 
         updateSmartPlaylistCounts()
     }
