@@ -123,10 +123,13 @@ enum PlaylistPath {
         component.precomposedStringWithCanonicalMapping
     }
 
+    /// Whether `inner` is `outer` or lies inside it.
+    static func folder(_ outer: String, holds inner: String) -> Bool {
+        (normalized(inner).lowercased() + "/").hasPrefix(normalized(outer).lowercased() + "/")
+    }
+
     /// Whether one folder is the other or lies inside it.
     static func overlap(_ first: String, _ second: String) -> Bool {
-        let one = normalized(first).lowercased() + "/"
-        let other = normalized(second).lowercased() + "/"
-        return one.hasPrefix(other) || other.hasPrefix(one)
+        folder(first, holds: second) || folder(second, holds: first)
     }
 }

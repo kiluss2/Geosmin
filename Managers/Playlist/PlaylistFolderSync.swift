@@ -186,6 +186,16 @@ final class PlaylistFolderSync: ObservableObject {
     func addFolder(_ url: URL, bookmarkData: Data?) async {
         guard let database else { return }
         let path = url.standardizedFileURL.path
+        // The playlist files that come with albums are not the user's playlists: a folder
+        // holding the music library would turn every one of them into a playlist and
+        // rewrite it.
+        if let music = libraryManager?.folders.first(where: { PlaylistPath.folder(path, holds: $0.url.path) }) {
+            NotificationManager.shared.addMessage(
+                .warning,
+                String(localized: "“\(url.lastPathComponent)” wasn't added: it holds the music folder “\(music.name)”. Choose the folder that holds only your playlists")
+            )
+            return
+        }
         // A file under two playlist folders would be two playlists writing one file.
         if let other = folders.first(where: { $0.path != path && PlaylistPath.overlap($0.path, path) }) {
             NotificationManager.shared.addMessage(
@@ -218,8 +228,14 @@ final class PlaylistFolderSync: ObservableObject {
             }
             access.stopAccess(to: folder)
             reloadLinks()
+            // Nothing about the playlists that were this folder's is the engine's any more.
             lockedPlaylistIDs = lockedPlaylistIDs.intersection(links.keys)
             reports = reports.filter { links[$0.key] != nil }
+            declinedRemovals = declinedRemovals.filter { links[$0.key] != nil }
+            examined.formIntersection(links.keys)
+            if let pendingRemoval, links[pendingRemoval.playlistID] == nil {
+                self.pendingRemoval = nil
+            }
         }
     }
 
@@ -465,6 +481,9 @@ final class PlaylistFolderSync: ObservableObject {
         Logger.info("Playlist file '\(link.relativePath)' was deleted outside the app; removing its playlist")
         links[link.playlistID] = nil
         reports[link.playlistID] = nil
+        if pendingRemoval?.playlistID == link.playlistID {
+            pendingRemoval = nil
+        }
         playlistManager?.deletePlaylistInApp(link.playlistID)
     }
 

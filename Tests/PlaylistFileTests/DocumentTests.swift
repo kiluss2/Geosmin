@@ -106,6 +106,11 @@ func runDocumentTests() {
     expect("a folder overlaps itself", PlaylistPath.overlap("/Volumes/D/Lists", "/Volumes/D/Lists/"), true)
     expect("folders whose names merely start alike do not overlap", PlaylistPath.overlap("/Volumes/D/Lists", "/Volumes/D/Lists 2"), false)
 
+    expect("a folder holds a folder inside it", PlaylistPath.folder("/Volumes/D/Music", holds: "/Volumes/D/Music/Albums/"), true)
+    expect("a folder holds itself", PlaylistPath.folder("/Volumes/D/Music/", holds: "/volumes/d/music"), true)
+    expect("a folder does not hold the folder it is inside", PlaylistPath.folder("/Volumes/D/Music/Lists", holds: "/Volumes/D/Music"), false)
+    expect("a folder does not hold one whose name merely starts alike", PlaylistPath.folder("/Volumes/D/Music", holds: "/Volumes/D/Music 2"), false)
+
     expect("folder names are compared whatever Unicode form they are written in",
            PlaylistPath.relative(from: "/Volumes/D/Caf\u{65}\u{301}/Lists", to: "/Volumes/D/Caf\u{E9}/a.flac"), "../a.flac")
 }
