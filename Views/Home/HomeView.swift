@@ -115,6 +115,9 @@ struct HomeView: View {
                     detailRoleCarrier = nil
                 }
         }
+        .onChange(of: libraryManager.globalSearchText) {
+            closeDetailForSearch()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .showHomeDetail)) { notification in
             guard let target = notification.userInfo?["target"] as? HomeDetailTarget else { return }
             Task { showDetail(await resolvedAlbum(target)) }
@@ -124,6 +127,24 @@ struct HomeView: View {
     private func showDetail(_ target: HomeDetailTarget) {
         detailRoleCarrier = nil
         homeDetail = target
+    }
+
+    // MARK: - Search
+
+    private var isSearching: Bool {
+        EntitySearch.isActive(libraryManager.globalSearchText)
+    }
+
+    /// A new search lands on the page underneath, so an open detail page gives way to it.
+    private func closeDetailForSearch() {
+        guard isSearching,
+              selectedSidebarItem?.searchesInPlace(playlists: playlistManager.playlists) == true else { return }
+        homeDetail = nil
+    }
+
+    /// Library ids of the tracks the search matched, for narrowing a pinned playlist.
+    private var searchedTrackIDs: Set<Int64>? {
+        isSearching ? Set(libraryManager.searchResults.compactMap(\.trackId)) : nil
     }
 
     /// Go to sends a library album by id alone; swap it for the cached entity, which
@@ -179,8 +200,14 @@ struct HomeView: View {
             
             Divider()
             
-            // Show loading or tracks
-            if libraryManager.tracks.isEmpty {
+            // Show loading, the search results or all tracks
+            if isSearching {
+                if libraryManager.searchResults.isEmpty {
+                    ContentUnavailableView.search(text: libraryManager.globalSearchText)
+                } else {
+                    tracksTable(libraryManager.searchResults)
+                }
+            } else if libraryManager.tracks.isEmpty {
                 ActivityAnimation(size: .large)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .onAppear {
@@ -189,25 +216,29 @@ struct HomeView: View {
                         }
                     }
             } else {
-                TrackView(
-                    tracks: libraryManager.tracks,
-                    playlistID: nil,
-                    entityID: nil,
-                    sortOrder: $trackTableSortOrder,
-                    onPlayTrack: { track in
-                        playlistManager.playTrack(track, fromTracks: libraryManager.tracks)
-                        playlistManager.currentQueueSource = .library
-                    },
-                    contextMenuItems: { track, _ in
-                        TrackContextMenu.createMenuItems(
-                            for: track,
-                            playlistManager: playlistManager,
-                            currentContext: .library
-                        )
-                    }
-                )
+                tracksTable(libraryManager.tracks)
             }
         }
+    }
+
+    private func tracksTable(_ tracks: [Track]) -> some View {
+        TrackView(
+            tracks: tracks,
+            playlistID: nil,
+            entityID: nil,
+            sortOrder: $trackTableSortOrder,
+            onPlayTrack: { track in
+                playlistManager.playTrack(track, fromTracks: tracks)
+                playlistManager.currentQueueSource = .library
+            },
+            contextMenuItems: { track, _ in
+                TrackContextMenu.createMenuItems(
+                    for: track,
+                    playlistManager: playlistManager,
+                    currentContext: .library
+                )
+            }
+        )
     }
 
     // MARK: - Pinned Item Tracks View
@@ -219,7 +250,7 @@ struct HomeView: View {
                 if pinnedItem.itemType == .playlist,
                    let playlistId = pinnedItem.playlistId,
                    let playlist = playlistManager.playlists.first(where: { $0.id == playlistId }) {
-                    PlaylistDetailView(playlist: playlist)
+                    PlaylistDetailView(playlist: playlist, onlyTrackIDs: searchedTrackIDs)
                 } else if let entity = pinnedEntity, resolvedPinnedItemID == pinnedItem.id {
                     EntityDetailView(entity: entity, pinnedItem: pinnedItem)
                 } else if (pinnedItem.filterType == .artists || pinnedItem.filterType == .albums)

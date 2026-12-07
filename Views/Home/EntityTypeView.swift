@@ -19,6 +19,8 @@ struct EntityTypeView: View {
     @State private var categoryEntities: [CategoryEntity] = []
     @State private var isLoading = true
     @State private var refreshGeneration = 0
+    /// The grid narrowed to the toolbar search; nil while nothing is being searched.
+    @State private var search: EntityGridSearch?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,6 +33,8 @@ struct EntityTypeView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if isEmpty {
                 NoMusicEmptyStateView(context: .localLibrary)
+            } else if shownCount == 0 {
+                ContentUnavailableView.search(text: libraryManager.globalSearchText)
             } else {
                 grid
             }
@@ -50,11 +54,18 @@ struct EntityTypeView: View {
             guard filterType == .artists, !isLoading else { return }
             let items = libraryManager.cachedLibraryFilterItems(for: filterType) ?? []
             artistEntities = sortedArtists(addingUnknownArtistIfNeeded(to: artists, from: items))
+            applySearch()
         }
         .onReceive(libraryManager.$cachedAlbumEntities) { albums in
             guard filterType == .albums, !isLoading else { return }
             let items = libraryManager.cachedLibraryFilterItems(for: filterType) ?? []
             albumEntities = sortedAlbums(addingUnknownAlbumIfNeeded(to: albums, from: items))
+            applySearch()
+        }
+        // Fires for every search, even one with the same results: the query sets this each
+        // time. Like above, the manager still holds the old results here.
+        .onReceive(libraryManager.$searchResults) { matchedTracks in
+            applySearch(matchedTracks: matchedTracks)
         }
         .onReceive(NotificationCenter.default.publisher(for: .libraryDataDidChange)) { _ in
             refreshGeneration += 1
@@ -64,7 +75,7 @@ struct EntityTypeView: View {
     // MARK: - Header
 
     private var header: some View {
-        TrackListHeader(title: filterType.pluralDisplayName, trackCount: entityCount) {
+        TrackListHeader(title: filterType.pluralDisplayName, trackCount: shownCount) {
             if filterType == .albums {
                 albumSortMenu
             } else {
@@ -122,7 +133,9 @@ struct EntityTypeView: View {
             // Album artists and composers pin by filter type, not by entity:
             // `createPinContextMenuItem(for:)` maps any `ArtistEntity` to `artists`.
             EntityGridView(
-                entities: artistEntities,
+                entities: search?.artists ?? artistEntities,
+                captions: search?.captions ?? [:],
+                scrollResetID: scrollResetID,
                 onSelectEntity: { onSelectEntity($0, filterType == .artists ? nil : roleCarrier(for: $0.name)) },
                 contextMenuItems: {
                     filterType == .artists
@@ -132,13 +145,17 @@ struct EntityTypeView: View {
             )
         case .albums:
             EntityGridView(
-                entities: albumEntities,
+                entities: search?.albums ?? albumEntities,
+                captions: search?.captions ?? [:],
+                scrollResetID: scrollResetID,
                 onSelectEntity: { onSelectEntity($0, nil) },
                 contextMenuItems: { libraryManager.contextMenuItems(for: $0) }
             )
         case .genres, .decades, .years:
             EntityGridView(
-                entities: categoryEntities,
+                entities: search?.categories ?? categoryEntities,
+                captions: search?.captions ?? [:],
+                scrollResetID: scrollResetID,
                 onSelectEntity: { onSelectEntity($0, nil) },
                 contextMenuItems: { libraryManager.contextMenuItems(for: $0) }
             )
@@ -159,13 +176,59 @@ struct EntityTypeView: View {
 
     private var isEmpty: Bool { entityCount == 0 }
 
+    /// Cards on screen: all of them, or those the toolbar search keeps.
+    private var shownCount: Int {
+        guard let search else { return entityCount }
+        return search.artists.count + search.albums.count + search.categories.count
+    }
+
+    /// A new search starts at the top of its results; so does leaving the search.
+    private var scrollResetID: String {
+        search == nil ? "" : libraryManager.globalSearchText
+    }
+
+    // MARK: - Search
+
+    /// Narrows the grid to the toolbar search, or shows all of it when there is none.
+    /// - Parameter matchedTracks: the search results, when the manager doesn't hold them yet.
+    private func applySearch(matchedTracks: [Track]? = nil) {
+        let query = libraryManager.globalSearchText
+        guard EntitySearch.isActive(query) else {
+            search = nil
+            return
+        }
+
+        let tracks = matchedTracks ?? libraryManager.searchResults
+        var narrowed = EntityGridSearch()
+
+        switch filterType {
+        case .artists, .albumArtists, .composers:
+            (narrowed.artists, narrowed.captions) = EntityGridSearch.narrow(
+                artistEntities, of: filterType, to: query, matchedTracks: tracks
+            )
+        case .albums:
+            (narrowed.albums, narrowed.captions) = EntityGridSearch.narrow(
+                albumEntities, of: filterType, to: query, matchedTracks: tracks
+            )
+        case .genres, .decades, .years:
+            (narrowed.categories, narrowed.captions) = EntityGridSearch.narrow(
+                categoryEntities, of: filterType, to: query, matchedTracks: tracks
+            )
+        }
+
+        search = narrowed
+    }
+
     // MARK: - Loading
 
     private func load() async {
         if isEmpty {
             isLoading = true
         }
-        defer { isLoading = false }
+        defer {
+            isLoading = false
+            applySearch()
+        }
 
         switch filterType {
         case .artists:
@@ -234,6 +297,8 @@ struct EntityTypeView: View {
         case .genres, .decades, .years:
             categoryEntities = sortedCategories(categoryEntities)
         }
+
+        applySearch()
     }
 
     private func sortedArtists(_ artists: [ArtistEntity]) -> [ArtistEntity] {

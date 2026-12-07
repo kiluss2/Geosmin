@@ -156,10 +156,10 @@ struct ContentView: View {
             mainWindowPanelState = MainWindowPanelState(content: newValue)
         }
         .onChange(of: libraryManager.globalSearchText) { _, newValue in
-            if !newValue.isEmpty && selectedTab != .library {
-                withAnimation(.easeInOut(duration: 0.25)) {
-                    selectedTab = .library
-                }
+            guard !newValue.isEmpty, selectedTab != .library, !homePageSearchesInPlace else { return }
+
+            withAnimation(.easeInOut(duration: 0.25)) {
+                selectedTab = .library
             }
         }
         .onChange(of: showFoldersTab) { _, newValue in
@@ -551,6 +551,13 @@ struct ContentView: View {
 }
 
 private extension ContentView {
+    /// True while Home shows a page that narrows itself to the search (a grid of albums or
+    /// artists, the track list, a pinned playlist), so the search stays there.
+    var homePageSearchesInPlace: Bool {
+        selectedTab == .home
+            && selectedHomeSidebarItem?.searchesInPlace(playlists: playlistManager.playlists) == true
+    }
+
     @ToolbarContentBuilder var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .principal) {
             TabbedButtons(

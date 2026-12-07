@@ -2,14 +2,26 @@ import SwiftUI
 
 struct EntityGridView<T: Entity>: View {
     let entities: [T]
+    /// Per entity id, an extra line saying why a search lists the card.
+    var captions: [UUID: String] = [:]
+    /// The grid scrolls back to the top whenever this changes.
+    var scrollResetID = ""
     let onSelectEntity: (T) -> Void
     let contextMenuItems: (T) -> [ContextMenuItem]
 
     @State private var hoveredEntityID: UUID?
+    @State private var scrollPosition = ScrollPosition()
 
-    private let columns = [
-        GridItem(.adaptive(minimum: ViewDefaults.gridArtworkSize, maximum: ViewDefaults.gridArtworkSize + 40), spacing: 16)
-    ]
+    /// Captioned cards are a line taller, so a row mixing both kinds lines up at the artwork.
+    private var columns: [GridItem] {
+        [
+            GridItem(
+                .adaptive(minimum: ViewDefaults.gridArtworkSize, maximum: ViewDefaults.gridArtworkSize + 40),
+                spacing: 16,
+                alignment: captions.isEmpty ? .center : .top
+            )
+        ]
+    }
 
     var body: some View {
         ScrollView {
@@ -17,6 +29,7 @@ struct EntityGridView<T: Entity>: View {
                 ForEach(entities) { entity in
                     EntityGridItem(
                         entity: entity,
+                        caption: captions[entity.id],
                         isHovered: hoveredEntityID == entity.id,
                         onSelect: {
                             onSelectEntity(entity)
@@ -34,6 +47,10 @@ struct EntityGridView<T: Entity>: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 6)
+        }
+        .scrollPosition($scrollPosition)
+        .onChange(of: scrollResetID) {
+            scrollPosition.scrollTo(edge: .top)
         }
     }
 
@@ -156,6 +173,7 @@ final class EntityArtworkCache: @unchecked Sendable {
 
 private struct EntityGridItem<T: Entity>: View {
     let entity: T
+    let caption: String?
     let isHovered: Bool
     let onSelect: () -> Void
     let onHover: (Bool) -> Void
@@ -236,6 +254,15 @@ private struct EntityGridItem<T: Entity>: View {
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .lineLimit(1)
+                }
+
+                if let caption {
+                    Label(caption, systemImage: Icons.magnifyingGlass)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tint)
+                        .lineLimit(1)
+                        .help(caption)
+                        .accessibilityLabel("Matches \(caption)")
                 }
             }
             .frame(width: ViewDefaults.gridArtworkSize, alignment: .leading)

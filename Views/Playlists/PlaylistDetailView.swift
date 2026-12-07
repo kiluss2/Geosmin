@@ -5,6 +5,9 @@ struct PlaylistDetailView: View {
     /// Set when this is presented as a full-screen overlay (e.g. a Discover
     /// playlist tile); nil when it's the Playlists tab's own content.
     let onBack: (() -> Void)?
+    /// When set, only these library tracks are listed: Home narrows a pinned playlist to
+    /// the toolbar search. Playing one still queues the whole playlist.
+    let onlyTrackIDs: Set<Int64>?
 
     @EnvironmentObject var playlistManager: PlaylistManager
     @ObservedObject private var radioManager = InternetRadioManager.shared
@@ -31,15 +34,17 @@ struct PlaylistDetailView: View {
     private var isStationCollection: Bool { playlist?.type == .stations }
 
     // Convenience initializer for when you have a Playlist object
-    init(playlist: Playlist, onBack: (() -> Void)? = nil) {
+    init(playlist: Playlist, onBack: (() -> Void)? = nil, onlyTrackIDs: Set<Int64>? = nil) {
         self.playlistID = playlist.id
         self.onBack = onBack
+        self.onlyTrackIDs = onlyTrackIDs
     }
 
     // Standard initializer with playlist ID
     init(playlistID: UUID, onBack: (() -> Void)? = nil) {
         self.playlistID = playlistID
         self.onBack = onBack
+        self.onlyTrackIDs = nil
     }
 
     // Get the current playlist from the manager
@@ -293,9 +298,11 @@ struct PlaylistDetailView: View {
                     stations: stations,
                     onEdit: editStationCollection
                 )
+            } else if let playlist, !playlist.tracks.isEmpty, shownTracks(of: playlist).isEmpty {
+                ContentUnavailableView.search
             } else if let playlist, !playlist.tracks.isEmpty {
                 TrackView(
-                    tracks: playlist.tracks,
+                    tracks: shownTracks(of: playlist),
                     playlistID: playlistID,
                     entityID: nil,
                     sortOrder: $playlistSortOrder,
@@ -316,6 +323,13 @@ struct PlaylistDetailView: View {
             } else {
                 emptyPlaylistView
             }
+        }
+    }
+
+    private func shownTracks(of playlist: Playlist) -> [Track] {
+        guard let onlyTrackIDs else { return playlist.tracks }
+        return playlist.tracks.filter { track in
+            track.trackId.map(onlyTrackIDs.contains) ?? false
         }
     }
 
