@@ -16,6 +16,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 5 | [Search Home pages in place](#5-search-home-pages-in-place) | 2026-12-07 | `9f2680a` |
 | 6 | [Playlist folders: playlists kept in step with M3U files](#6-playlist-folders-playlists-kept-in-step-with-m3u-files) | 2026-12-07 | `db05849` `7ab19d6` |
 | 7 | [Undo removing tracks from a playlist](#7-undo-removing-tracks-from-a-playlist) | 2026-12-07 | `e87cce6` |
+| 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | (this commit) |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -143,6 +144,24 @@ Adding a track to a playlist is not undoable.
 
 Code: `Managers/Playlist/PMRemoveFromPlaylist.swift`, `Managers/Database/DMPlaylistOrder.swift`,
 `Core/PlaylistFile/PlaylistOrder.swift`.
+
+## 8. Play a card without opening it
+
+On Home > Albums, Artists, Album Artists, Composers, Genres, Decades and Years:
+
+- A play button shows on a card's artwork while the pointer is over it. It plays the card
+  without opening its page.
+- Right-click a card: **Play**, **Shuffle**, **Play Next** and **Add to Queue** come before
+  the existing Pin and Merge items.
+- An album plays in disc and track order. An artist or category plays album by album, each in
+  disc and track order. Play turns shuffle off and Shuffle turns it on, as on the detail page.
+- Play Next on an empty queue plays the card from its first track instead of starting at its
+  last one.
+
+Discover's carousels do not have these yet.
+
+Code: `Views/Components/EntityQuickPlay.swift`, `Views/Components/EntityGridView.swift`,
+`Views/Home/EntityTypeView.swift` (`tracksToPlay`).
 
 ## Tests
 

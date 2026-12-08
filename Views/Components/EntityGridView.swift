@@ -6,9 +6,13 @@ struct EntityGridView<T: Entity>: View {
     var captions: [UUID: String] = [:]
     /// The grid scrolls back to the top whenever this changes.
     var scrollResetID = ""
+    /// The tracks a card plays, in order. When set, each card gets a play button while
+    /// hovered and Play, Shuffle, Play Next and Add to Queue at the top of its menu.
+    var quickPlayTracks: ((T) -> [Track])?
     let onSelectEntity: (T) -> Void
     let contextMenuItems: (T) -> [ContextMenuItem]
 
+    @EnvironmentObject private var playlistManager: PlaylistManager
     @State private var hoveredEntityID: UUID?
     @State private var scrollPosition = ScrollPosition()
 
@@ -36,10 +40,13 @@ struct EntityGridView<T: Entity>: View {
                         },
                         onHover: { isHovered in
                             hoveredEntityID = isHovered ? entity.id : nil
+                        },
+                        onPlay: quickPlayTracks.map { tracks in
+                            { EntityQuickPlay.perform(.play, tracks: tracks(entity), playlistManager: playlistManager) }
                         }
                     )
                     .contextMenu {
-                        ForEach(contextMenuItems(entity), id: \.id) { item in
+                        ForEach(menuItems(for: entity), id: \.id) { item in
                             contextMenuItem(item)
                         }
                     }
@@ -52,6 +59,15 @@ struct EntityGridView<T: Entity>: View {
         .onChange(of: scrollResetID) {
             scrollPosition.scrollTo(edge: .top)
         }
+    }
+
+    private func menuItems(for entity: T) -> [ContextMenuItem] {
+        guard let quickPlayTracks else { return contextMenuItems(entity) }
+        let playItems = EntityQuickPlay.menuItems(
+            tracks: { quickPlayTracks(entity) },
+            playlistManager: playlistManager
+        )
+        return playItems + contextMenuItems(entity)
     }
 
     @ViewBuilder
@@ -177,6 +193,7 @@ private struct EntityGridItem<T: Entity>: View {
     let isHovered: Bool
     let onSelect: () -> Void
     let onHover: (Bool) -> Void
+    let onPlay: (() -> Void)?
 
     @State private var renderedImage: NSImage?
 
@@ -212,6 +229,11 @@ private struct EntityGridItem<T: Entity>: View {
                         )
                         .cornerRadius(8)
                         .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isHovered, let onPlay {
+                    playButton(onPlay)
                 }
             }
             .task(id: artworkTaskID) {
@@ -276,6 +298,29 @@ private struct EntityGridItem<T: Entity>: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onSelect)
         .onHover(perform: onHover)
+        .accessibilityActions {
+            if let onPlay {
+                Button("Play", action: onPlay)
+            }
+        }
+    }
+
+    /// Plays the card without opening it; shown only while the card is hovered.
+    private func playButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: Icons.playFill)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 38, height: 38)
+                .background(Color.accentColor, in: Circle())
+                .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .padding(8)
+        .help("Play")
+        .accessibilityLabel("Play")
+        .transition(.opacity)
     }
     
     // Scheme-qualified: procedural artwork has a light and a dark variant.
@@ -315,5 +360,6 @@ private struct EntityGridItem<T: Entity>: View {
         },
         contextMenuItems: { _ in [] }
     )
+    .environmentObject(PlaylistManager())
     .frame(height: 600)
 }

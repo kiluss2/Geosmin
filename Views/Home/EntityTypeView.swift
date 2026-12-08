@@ -136,6 +136,7 @@ struct EntityTypeView: View {
                 entities: search?.artists ?? artistEntities,
                 captions: search?.captions ?? [:],
                 scrollResetID: scrollResetID,
+                quickPlayTracks: tracksToPlay,
                 onSelectEntity: { onSelectEntity($0, filterType == .artists ? nil : roleCarrier(for: $0.name)) },
                 contextMenuItems: {
                     filterType == .artists
@@ -148,6 +149,7 @@ struct EntityTypeView: View {
                 entities: search?.albums ?? albumEntities,
                 captions: search?.captions ?? [:],
                 scrollResetID: scrollResetID,
+                quickPlayTracks: tracksToPlay,
                 onSelectEntity: { onSelectEntity($0, nil) },
                 contextMenuItems: { libraryManager.contextMenuItems(for: $0) }
             )
@@ -156,10 +158,30 @@ struct EntityTypeView: View {
                 entities: search?.categories ?? categoryEntities,
                 captions: search?.captions ?? [:],
                 scrollResetID: scrollResetID,
+                quickPlayTracks: tracksToPlay,
                 onSelectEntity: { onSelectEntity($0, nil) },
                 contextMenuItems: { libraryManager.contextMenuItems(for: $0) }
             )
         }
+    }
+
+    /// What a card plays from the grid: the tracks its detail page lists, an album in disc
+    /// and track order, anything else album by album.
+    private func tracksToPlay(_ entity: any Entity) -> [Track] {
+        let database = libraryManager.databaseManager
+        if let album = entity as? AlbumEntity {
+            return database.getTracksForAlbumEntity(album).sorted(using: Track.albumSortOrder)
+        }
+        let tracks: [Track]
+        switch filterType {
+        case .artists:
+            tracks = database.getTracksForArtistEntity(entity.name)
+        case .albumArtists, .composers:
+            tracks = database.getTracksForPinnedItem(roleCarrier(for: entity.name))
+        default:
+            tracks = database.getTracksByFilterType(filterType, value: entity.name)
+        }
+        return tracks.sorted(using: Track.albumGroupedSortOrder)
     }
 
     private func roleCarrier(for name: String) -> PinnedItem {
