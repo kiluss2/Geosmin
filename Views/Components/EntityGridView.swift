@@ -196,6 +196,7 @@ private struct EntityGridItem<T: Entity>: View {
     let onPlay: (() -> Void)?
 
     @State private var renderedImage: NSImage?
+    @State private var isPlayButtonHovered = false
 
     @Environment(\.colorScheme)
     private var colorScheme
@@ -208,6 +209,9 @@ private struct EntityGridItem<T: Entity>: View {
                         .resizable()
                         .interpolation(.high)
                         .frame(width: ViewDefaults.gridArtworkSize, height: ViewDefaults.gridArtworkSize)
+                        .blur(radius: artworkBlur, opaque: true)
+                        // Same corners the rendered artwork has; an opaque blur fills them in.
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                         .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                 } else {
                     Rectangle()
@@ -226,15 +230,23 @@ private struct EntityGridItem<T: Entity>: View {
                                         .foregroundColor(.gray)
                                 }
                             }
+                            .blur(radius: artworkBlur)
                         )
                         .cornerRadius(8)
                         .shadow(color: .black.opacity(0.2), radius: 10, x: 0, y: 5)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if isHovered, let onPlay {
+            .overlay {
+                if showsPlayButton, let onPlay {
                     playButton(onPlay)
                 }
+            }
+            .scaleEffect(artworkScale)
+            .animation(.easeInOut(duration: 0.15), value: showsPlayButton)
+            .animation(.easeInOut(duration: 0.15), value: isPlayButtonHovered)
+            .onChange(of: showsPlayButton) { _, shows in
+                // The button leaves with the pointer, so its own hover-out may never arrive.
+                if !shows { isPlayButtonHovered = false }
             }
             .task(id: artworkTaskID) {
                 await loadArtwork()
@@ -305,19 +317,26 @@ private struct EntityGridItem<T: Entity>: View {
         }
     }
 
-    /// Plays the card without opening it; shown only while the card is hovered.
+    private var showsPlayButton: Bool { isHovered && onPlay != nil }
+
+    /// The artwork grows a little while the card is hovered, and softens behind the play button
+    /// while the pointer is on it.
+    private var artworkScale: CGFloat { showsPlayButton ? 1.04 : 1 }
+    private var artworkBlur: CGFloat { showsPlayButton && isPlayButtonHovered ? 3 : 0 }
+
+    /// Plays the card without opening it; shown, centred on the artwork, only while the card
+    /// is hovered.
     private func playButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: Icons.playFill)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 44, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 38, height: 38)
-                .background(Color.accentColor, in: Circle())
-                .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
-                .contentShape(Circle())
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
+                .frame(width: 72, height: 72)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(8)
+        .onHover { isPlayButtonHovered = $0 }
         .help("Play")
         .accessibilityLabel("Play")
         .transition(.opacity)

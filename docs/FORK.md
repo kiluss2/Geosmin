@@ -150,8 +150,9 @@ Code: `Managers/Playlist/PMRemoveFromPlaylist.swift`, `Managers/Database/DMPlayl
 
 On Home > Albums, Artists, Album Artists, Composers, Genres, Decades and Years:
 
-- A play button shows on a card's artwork while the pointer is over it. It plays the card
-  without opening its page.
+- A white play button shows in the middle of a card's artwork while the pointer is over it,
+  and the artwork grows slightly; while the pointer is on the button the artwork also blurs
+  behind it. It plays the card without opening its page.
 - Right-click a card: **Play**, **Shuffle**, **Play Next** and **Add to Queue** come before
   the existing Pin and Merge items.
 - An album plays in disc and track order. An artist or category plays album by album, each in
