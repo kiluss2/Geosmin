@@ -133,7 +133,7 @@ extension PetrichorApp {
                 object: nil
             )
         } label: {
-            Text("About Petrichor")
+            Text("About Geosmin")
         }
     }
     

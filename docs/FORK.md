@@ -3,7 +3,7 @@
 Geosmin (`kiluss2/Geosmin`, branch `feature/open-files-from-finder`) is a fork of
 [Petrichor](https://github.com/kushalpandya/Petrichor) by Kushal Pandya, under the same MIT
 license. It carries features that upstream Petrichor does not have. The repository was renamed
-from `kiluss2/Petrichor` on 2026-12-09; the app itself is still called Petrichor. It branched from upstream `main` at `36236c5`
+from `kiluss2/Petrichor` on 2026-12-09, and the app now shows the name Geosmin (section 10). It branched from upstream `main` at `36236c5`
 ("Update Project Settings (#423)", 2026-11-11). Each section says what the feature does,
 where to find it in the app, where its code lives and which commits made it.
 
@@ -20,6 +20,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 7 | [Undo removing tracks from a playlist](#7-undo-removing-tracks-from-a-playlist) | 2026-12-07 | `e87cce6` |
 | 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | `97540f4` `dcf6cd0` |
 | 9 | [Add to Playlist checks every playlist](#9-add-to-playlist-checks-every-playlist) | 2026-12-08 | `d8cd7f7` |
+| 10 | [The app is named Geosmin](#10-the-app-is-named-geosmin) | 2026-12-09 | (this commit) |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -176,6 +177,18 @@ the playlist did nothing visible. Choosing a checked playlist still removes the 
 
 Code: `Views/Components/TrackContextMenu.swift`, `Managers/Playlist/PMTrackUpdate.swift`
 (`playlistIDs(containing:)`), `Managers/Database/DMPlaylists.swift`.
+
+## 10. The app is named Geosmin
+
+The app bundle, menu bar, Dock, About window and the app's own text say Geosmin (Debug:
+Geosmin Dev). The bundle identifier stays `org.Petrichor` (Debug `org.Petrichor.debug`) and the
+Swift module stays `Petrichor`, so the sandbox container, database, settings, keychain items and
+folder bookmarks of an existing install carry over. Text that points at upstream keeps the
+upstream name: the Petrichor User Guide, the repository and issue links, and the Report a
+Problem thanks.
+
+Code: `Petrichor.xcodeproj` (`PRODUCT_NAME`, `INFOPLIST_KEY_CFBundleDisplayName`,
+`PRODUCT_MODULE_NAME`), user-facing strings in Swift and `Resources/Localizable.xcstrings`.
 
 ## Tests
 

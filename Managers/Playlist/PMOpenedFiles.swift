@@ -106,7 +106,7 @@ extension PlaylistManager {
            await requestFolderAccess(
                folder,
                message: String(
-                   localized: "Allow Petrichor to read the tracks of '\(name)'. Access lasts until Petrichor quits."
+                   localized: "Allow Geosmin to read the tracks of '\(name)'. Access lasts until Geosmin quits."
                )
            ) {
             for index in resolved.indices where resolved[index] == nil {

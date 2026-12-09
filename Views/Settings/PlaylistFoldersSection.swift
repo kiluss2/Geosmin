@@ -21,7 +21,7 @@ struct PlaylistFoldersSection: View {
 
             HStack {
                 Button("Show Original Files", systemImage: "clock.arrow.circlepath", action: sync.revealBackups)
-                    .help("Each playlist file as it was before Petrichor first changed it")
+                    .help("Each playlist file as it was before Geosmin first changed it")
 
                 Spacer()
 
@@ -32,7 +32,7 @@ struct PlaylistFoldersSection: View {
         } header: {
             Text("Playlist Folders")
         } footer: {
-            Text("The .m3u and .m3u8 files in these folders appear as playlists. Changes made in Petrichor are saved to the files, and changes made to the files appear in Petrichor.")
+            Text("The .m3u and .m3u8 files in these folders appear as playlists. Changes made in Geosmin are saved to the files, and changes made to the files appear in Geosmin.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -42,7 +42,7 @@ struct PlaylistFoldersSection: View {
                 Task { await sync.removeFolder(folder) }
             }
         } message: { folder in
-            Text("Petrichor stops following “\(folder.name)”. Its playlists stay in Petrichor and its files are not changed.")
+            Text("Geosmin stops following “\(folder.name)”. Its playlists stay in Geosmin and its files are not changed.")
         }
     }
 }

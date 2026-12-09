@@ -173,7 +173,7 @@ extension PlaylistManager {
         }
         try await withFolderAccess(
             to: trashed.originalURL.deletingLastPathComponent(),
-            message: String(localized: "Allow Petrichor to put '\(name)' back in this folder. Access lasts until Petrichor quits.")
+            message: String(localized: "Allow Geosmin to put '\(name)' back in this folder. Access lasts until Geosmin quits.")
         ) {
             try FileManager.default.moveItem(at: trashed.trashedURL, to: trashed.originalURL)
         }
@@ -236,7 +236,7 @@ extension PlaylistManager {
         var trashedURL: NSURL?
         try await withFolderAccess(
             to: url.deletingLastPathComponent(),
-            message: String(localized: "Allow Petrichor to move '\(url.lastPathComponent)' to the Trash. Access lasts until Petrichor quits.")
+            message: String(localized: "Allow Geosmin to move '\(url.lastPathComponent)' to the Trash. Access lasts until Geosmin quits.")
         ) {
             try FileManager.default.trashItem(at: url, resultingItemURL: &trashedURL)
         }
