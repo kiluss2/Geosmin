@@ -20,7 +20,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 7 | [Undo removing tracks from a playlist](#7-undo-removing-tracks-from-a-playlist) | 2026-12-07 | `e87cce6` |
 | 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | `97540f4` `dcf6cd0` |
 | 9 | [Add to Playlist checks every playlist](#9-add-to-playlist-checks-every-playlist) | 2026-12-08 | `d8cd7f7` |
-| 10 | [The app is named Geosmin](#10-the-app-is-named-geosmin) | 2026-12-09 | (this commit) |
+| 10 | [The app is named Geosmin](#10-the-app-is-named-geosmin) | 2026-12-09 | `4a91e1c` |
 
 ## 1. Open audio files and M3U playlists from Finder
 
