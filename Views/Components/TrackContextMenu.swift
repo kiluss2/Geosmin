@@ -381,16 +381,15 @@ enum TrackContextMenu {
             playlistManager.showCreatePlaylistModal(with: [track])
         })
         
-        // Add to existing playlists - optimize the containment check
+        // Add to existing playlists, checked against the database: a playlist that has not
+        // been opened yet has no tracks loaded.
         if !playlists.isEmpty {
             playlistItems.append(.divider)
             
-            // Pre-compute track ID for efficiency
-            let trackId = track.trackId
+            let memberOf = playlistManager.playlistIDs(containing: track)
             
             for playlist in playlists {
-                // More efficient containment check
-                let isInPlaylist = trackId != nil && playlist.tracks.contains { $0.trackId == trackId }
+                let isInPlaylist = memberOf.contains(playlist.id)
                 let playlistName = DefaultPlaylists.displayName(for: playlist)
                 let title = isInPlaylist ? "✓ \(playlistName)" : playlistName
                 

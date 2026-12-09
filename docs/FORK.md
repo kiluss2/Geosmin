@@ -17,6 +17,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 6 | [Playlist folders: playlists kept in step with M3U files](#6-playlist-folders-playlists-kept-in-step-with-m3u-files) | 2026-12-07 | `db05849` `7ab19d6` |
 | 7 | [Undo removing tracks from a playlist](#7-undo-removing-tracks-from-a-playlist) | 2026-12-07 | `e87cce6` |
 | 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | `97540f4` |
+| 9 | [Add to Playlist checks every playlist](#9-add-to-playlist-checks-every-playlist) | 2026-12-08 | (this commit) |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -162,6 +163,16 @@ Discover's carousels do not have these yet.
 
 Code: `Views/Components/EntityQuickPlay.swift`, `Views/Components/EntityGridView.swift`,
 `Views/Home/EntityTypeView.swift` (`tracksToPlay`).
+
+## 9. Add to Playlist checks every playlist
+
+A track's **Add to Playlist** menu marks each playlist that already holds it with a checkmark,
+also before that playlist has been opened. Upstream compared against the playlist's loaded
+tracks, which stay empty until the playlist is opened, so the checkmark was missing and choosing
+the playlist did nothing visible. Choosing a checked playlist still removes the track.
+
+Code: `Views/Components/TrackContextMenu.swift`, `Managers/Playlist/PMTrackUpdate.swift`
+(`playlistIDs(containing:)`), `Managers/Database/DMPlaylists.swift`.
 
 ## Tests
 

@@ -332,6 +332,23 @@ extension DatabaseManager {
         }
     }
 
+    /// The playlists holding a track. Read from the database because a regular playlist's
+    /// tracks stay unloaded until it is opened.
+    func playlistIds(containingTrack trackId: Int64) -> Set<UUID> {
+        do {
+            return try dbQueue.read { db in
+                let ids = try PlaylistTrack
+                    .select(PlaylistTrack.Columns.playlistId, as: String.self)
+                    .filter(PlaylistTrack.Columns.trackId == trackId)
+                    .fetchAll(db)
+                return Set(ids.compactMap(UUID.init(uuidString:)))
+            }
+        } catch {
+            Logger.error("Failed to read playlists for track \(trackId): \(error)")
+            return []
+        }
+    }
+
     /// Load tracks for a specific playlist on demand
     func loadTracksForPlaylist(_ playlistId: UUID) -> [Track] {
         do {

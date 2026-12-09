@@ -71,6 +71,15 @@ extension PlaylistManager {
         }
     }
 
+    /// The playlists a track is in, whether or not their tracks are loaded yet.
+    func playlistIDs(containing track: Track) -> Set<UUID> {
+        guard let trackId = track.trackId else { return [] }
+        guard let dbManager = libraryManager?.databaseManager else {
+            return Set(playlists.filter { $0.tracks.contains { $0.trackId == trackId } }.map(\.id))
+        }
+        return dbManager.playlistIds(containingTrack: trackId)
+    }
+
     /// Add or remove a track from any playlist (handles both regular and smart playlists)
     func updateTrackInPlaylist(track: Track, playlist: Playlist, add: Bool) {
         Task {
