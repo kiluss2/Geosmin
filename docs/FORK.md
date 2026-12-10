@@ -1,6 +1,6 @@
 # What this fork adds
 
-Geosmin (`kiluss2/Geosmin`, branch `feature/open-files-from-finder`) is a fork of
+Geosmin (`kiluss2/Geosmin`, branch `develop`) is a fork of
 [Petrichor](https://github.com/kushalpandya/Petrichor) by Kushal Pandya, under the same MIT
 license. It carries features that upstream Petrichor does not have. The repository was renamed
 from `kiluss2/Petrichor` on 2026-12-09, and the app now shows the name Geosmin (section 10). It branched from upstream `main` at `36236c5`
