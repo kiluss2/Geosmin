@@ -21,9 +21,9 @@ When a feature is added or changed, update its section here in the same commit.
 | 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | `97540f4` `dcf6cd0` |
 | 9 | [Add to Playlist checks every playlist](#9-add-to-playlist-checks-every-playlist) | 2026-12-08 | `d8cd7f7` |
 | 10 | [The app is named Geosmin](#10-the-app-is-named-geosmin) | 2026-12-09 | `4a91e1c` |
-| 11 | [Floating glass player bar](#11-floating-glass-player-bar) | 2026-12-09 | — |
-| 12 | [Geosmin icon and accent color](#12-geosmin-icon-and-accent-color) | 2026-12-09 | — |
-| 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | — |
+| 11 | [Floating glass player bar](#11-floating-glass-player-bar) | 2026-12-09 | `24bc00b` |
+| 12 | [Geosmin icon and accent color](#12-geosmin-icon-and-accent-color) | 2026-12-09 | `ffd7a34` `24bc00b` |
+| 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | `24bc00b` |
 
 ## 1. Open audio files and M3U playlists from Finder
 
