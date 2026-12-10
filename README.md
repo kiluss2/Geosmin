@@ -1,37 +1,78 @@
-<img width="170" src=".github/assets/DefaultAppIcon.png" alt="Petrichor App Icon" align="left"/>
+<img width="170" src=".github/assets/DefaultAppIcon.png" alt="Geosmin App Icon" align="left"/>
 
 <div>
-<h3>Petrichor</h3>
-<p>An offline music player for macOS</p>
-<a href="https://github.com/kushalpandya/Petrichor/releases/latest"><img src=".github/assets/macos_download.png" width="140" alt="Download for macOS"/></a>
+<h3>Geosmin</h3>
+<p>An offline music player for macOS.<br/>
+A fork of <a href="https://github.com/kushalpandya/Petrichor">Petrichor</a> by Kushal Pandya.</p>
+<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-ffa726.svg?style=flat-square"></a>
+<img src="https://img.shields.io/badge/platform-macOS%2015%2B-blue.svg?label=Platform&style=flat-square&logo=apple" alt="Platform: macOS 15+"/>
 </div>
 
-<br/><br/>
+<br clear="left"/>
 
 <div align="center">
-<a href="https://github.com/kushalpandya/Petrichor/releases"><img alt="GitHub Downloads (all assets, all releases)" src="https://img.shields.io/github/downloads/kushalpandya/Petrichor/total?label=Downloads&style=flat-square&color=ba68c8"></a>
-<a href="https://github.com/kushalpandya/Petrichor/actions/workflows/ci.yml"><img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/kushalpandya/Petrichor/ci.yml?label=CI&style=flat-square"></a>
-<a href="https://github.com/kushalpandya/Petrichor/blob/main/LICENSE"><img alt="GitHub License" src="https://img.shields.io/github/license/kushalpandya/Petrichor?label=License&style=flat-square&color=ffa726"></a>
-<a href="https://github.com/kushalpandya/Petrichor/"><img src="https://img.shields.io/badge/platform-macOS-blue.svg?label=Platform&style=flat-square&logo=apple" alt="Platform"/></a>
-<br/>
-<br/>
-<a href="https://github.com/kushalpandya/Petrichor/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/kushalpandya/Petrichor?display_name=release&style=flat-square&label=Latest%20Release&color=26a69a"></a>
-
-<br/>
-<br/>
-
-<img src=".github/assets/hero_screenshot.png" width="824" alt="Screenshot"/><br/>
-
+<img src=".github/assets/geosmin_hero.png" width="824" alt="Geosmin on macOS 26 in light and dark mode: the Discover page between the glass sidebar and Play Queue panels, above the floating glass player bar tinted with the playing album's color"/>
 </div>
 
 ---
 
-## Summary
+## About this fork
 
-### ✨ Features
+Geosmin keeps everything Petrichor does and adds the features listed below. Petrichor is the
+smell of rain on dry earth; geosmin is the compound in the soil that makes that smell, hence
+the name.
 
-- Everything you'd expect from an offline music player!
-- Supports over 40 audio file formats. See [Supported Formats](#supported-formats) for the complete list.
+The app shows the name Geosmin, but its bundle identifier is still `org.Petrichor`, so an
+existing Petrichor library, settings and playlists carry over. Geosmin replaces Petrichor
+rather than installing next to it.
+
+Each feature is described in detail, with its code and commits, in [docs/FORK.md](docs/FORK.md).
+
+### ✨ What Geosmin adds
+
+**Liquid Glass look (macOS 26 and later)**
+
+- The player bar floats above the bottom of the window as a rounded glass panel, washed with
+  the main color of the playing track's artwork. Lists scroll on under it.
+- Inside the bar: tinted glass play button, bare icon buttons, artwork corners that follow
+  the bar's curve, and format details as plain text (`FLAC · 96.0 kHz · Stereo`).
+- The Home / Library / Playlists switcher marks the selected section with a glass lozenge,
+  like the system's segmented controls.
+- The sidebar and the Play Queue float as glass panels, the sidebar reaching up to hold the
+  window buttons, as in the App Store.
+- Discover scrolls on under the toolbar with a soft blur, lists fade out under their headers,
+  and the hairlines between regions are gone.
+- macOS 15 keeps Petrichor's original layout.
+- A new icon on a warm orange-to-violet gradient (on every macOS version): selections, the
+  playing row and the progress bar use that gradient, and system controls a matching coral.
+
+**Playing**
+
+- **Play a card without opening it.** Album, artist and category cards on Home show a play
+  button over their artwork on hover, and Play, Shuffle, Play Next and Add to Queue in their
+  context menu.
+- **Open audio files and M3U playlists from Finder** (Open With). They play for the session
+  without being added to the library; renamed entries in an M3U are matched to the files
+  beside it.
+- **Scroll to the playing track** with a floating button in track lists.
+- **Go to > Albums** works for every track, including ones opened from Finder.
+
+**Library and playlists**
+
+- **Playlist folders.** Choose a folder and every `.m3u` / `.m3u8` file in it becomes a
+  playlist kept in step with its file: edits in the app are written to the file, changes made
+  by other players are picked up, and moved or renamed tracks are repaired. Each file's
+  original is backed up before the first write.
+- **Undo removing tracks from a playlist** (⌘Z), back to their old positions.
+- **Move to Trash, with Undo.** Trash a track's file from its context menu; Undo puts the
+  file back with its play count, favorite, playlist positions and queue entries.
+- **Add to Playlist** shows a checkmark on every playlist that already holds the track.
+- **Search Home pages in place.** Typing in the toolbar search on Home > Albums, Artists,
+  Tracks or a pinned playlist narrows that page instead of jumping to the Library tab.
+
+### 🎧 Everything from Petrichor
+
+- Supports over 40 audio file formats. See [Supported Formats](#-supported-formats) for the complete list.
 - Map your music folders and browse your library in an organized view.
 - Stream Internet Radio and organize saved stations into collections.
 - Synced lyrics of a playing track when available, including ability to download missing lyrics.
@@ -48,11 +89,11 @@
 - Shortcuts and Automation API support along with Siri.
 - Works well with large libraries containing thousands of songs.
 
-💡 **Tip**: Petrichor relies heavily on tracks having good metadata for all its features to work well.
+💡 **Tip**: like Petrichor, Geosmin relies heavily on tracks having good metadata for all its features to work well.
 
 ### 🎵 Supported Formats
 
-Petrichor imports and plays the 46 file extensions below. The equivalent in-app list is generated from the playback engine itself, so it always reflects the build you are running.
+Geosmin imports and plays the 46 file extensions below. The equivalent in-app list is generated from the playback engine itself, so it always reflects the build you are running.
 
 | Format                  | Extensions                                          | Type                  |
 | ----------------------- | --------------------------------------------------- | --------------------- |
@@ -83,91 +124,79 @@ Petrichor imports and plays the 46 file extensions below. The equivalent in-app 
 | AU / NeXT               | `.au` `.snd`                                        | Lossless              |
 | Sound Designer II       | `.sd2`                                              | Lossless              |
 
-<sup>1</sup> Containers hold whichever codec was used, and WMA exists in both lossy and lossless variants. Petrichor reads the actual encoding from the file rather than guessing from the extension, so the Lossless badge on a track is always accurate.
+<sup>1</sup> Containers hold whichever codec was used, and WMA exists in both lossy and lossless variants. The app reads the actual encoding from the file rather than guessing from the extension, so the Lossless badge on a track is always accurate.
 
 **Not supported**: DRM-protected files (`.m4p`, `.aa`, `.aax`), audiobook containers (`.m4b`), tracker modules (`.mod`, `.it`, `.s3m`, `.xm`), RealAudio (`.ra`, `.ram`), and MIDI (`.mid`, `.midi`).
 
-Starting 1.7, Petrichor no longer supports or imports the tracker-module formats
-MOD, IT, S3M, and XM that were supported in 1.6.x.
+###  Requirements
 
-### ⌛ Roadmap
-
-- ~~Automatic in-app updates~~ (✅ [v1.0.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.0.0) )
-- ~~Better file format support (eg; Opus & OGG)~~ (✅ [v.1.2.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.2.0))
-- ~~Audio Equalizer~~ (✅ [v.1.2.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.2.0))
-- ~~Miniplayer and full-screen modes~~ (✅ [v.1.6.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.6.0))
-- ~~Smart playlists with user-configurable conditional filters~~ (✅ [v.1.6.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.6.0))
-- ~~Spatial Audio & Gapless playback~~ (✅ [v.1.6.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.6.0))
-- ~~Crossfading support~~ (✅ [v1.7.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.7.0))
-- ~~AirPlay 2 casting support~~ (✅ [v1.7.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.7.0))
-- ~~Internet Streaming Radio~~ (✅ [v1.7.0](https://github.com/kushalpandya/Petrichor/releases/tag/v1.7.0))
-- Natural language search and smart playlists using Apple Intelligence
-- Audio Enhancements via Apple Audio Units
-- Back-up and import of preferences and library data
-- ... and much more!
-
-###  Requirements
-
-- macOS 14 or later (Apple Silicon or Intel)
+- macOS 15 or later (Apple Silicon or Intel). The Liquid Glass look needs macOS 26 or later.
+- Xcode 26 or later to build it.
 
 ### ⚙️ Installation
 
-#### Manually
+Geosmin has no prebuilt releases; build it from source. The Petrichor `.dmg` and Homebrew
+cask install upstream Petrichor, not this fork.
 
-- Go to [Releases](https://github.com/kushalpandya/Petrichor/releases) and download the latest `.dmg`.
-- Open the it and drag the app icon into the Applications folder.
-- In Applications, right-click **Petrichor > Open**.
-
-#### Homebrew
-
+```sh
+git clone https://github.com/kiluss2/Geosmin.git
+cd Geosmin
+xcodebuild -project Petrichor.xcodeproj -scheme Petrichor -configuration Release \
+  CURRENT_PROJECT_VERSION=9999 CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+  -derivedDataPath build build
 ```
-brew install --cask petrichor
-```
+
+Then move `build/Build/Products/Release/Geosmin.app` to Applications (quit Petrichor first, it
+is the same app to macOS). On first launch, right-click the app > **Open**, since an ad-hoc
+signed build is not notarized.
+
+`CURRENT_PROJECT_VERSION=9999` matters: the built-in updater still reads upstream Petrichor's
+update feed, and a high build number keeps it from offering to replace Geosmin with Petrichor.
 
 ### 🚀 Get Started
 
-[Petrichor User Guide](https://github.com/kushalpandya/Petrichor/wiki)
-
-### 📷 Screenshots
-
-Refer to [official website](https://petrichor.page/features)
+Petrichor's [User Guide](https://github.com/kushalpandya/Petrichor/wiki) applies to Geosmin as
+well; the features this fork adds are explained in [docs/FORK.md](docs/FORK.md).
 
 ### 🔒 Privacy & Data Access
 
-- Petrichor is sandboxed and notarized by Apple.
+- The app is sandboxed. A build from source is ad-hoc signed, not notarized.
 - It has two permissions on macOS as follows;
   - **Read-write access**
-    - To read and write into user-selected files and folders,
-      write access is only used for exporting M3U playlist files.
+    - To read user-selected files and folders. Write access is used for exporting M3U
+      playlist files, for the playlist files in a chosen playlist folder, and for moving a
+      track to the Trash when you ask for it.
   - **Network access**
-    - To check for and install app updates.
+    - To check for app updates (upstream Petrichor's feed; see Installation above).
     - Fetch artist images and bios from online sources (disabled by default)
     - Download track lyrics from the internet (disabled by default)
     - Stream Internet Radio stations (disabled by default)
-    - Last.fm scrobbling (disabled by default)
-      - When enabled, app may ask to store your Last.fm session information in macOS Keychain, if you choose to allow it, macOS will ask for your user account password to store the information in Keychain.
-      - App **does not** store your Last.fm username or password, you still have to provide it on Last.fm website that opens in browser during configuration, once done, app only receives a session key to scrobble track playbacks with your account.
-    - Reporting issues from within the app (user opt-in only)
-      - Users can report a problem from within the app by going to Menu > Help > Report a Problem..., this opens a form where user is asked to fill out a few details, including detailed app diagnostics, along with app's log file.
-      - This is optional feature and uses network only when user manually initiates this action and sends the information over the internet to app's backend server securely.
-- It doesn't (and never will) have any analytics on how you use the app.
-- It never changes your audio files or folder structure in any way.
+    - Last.fm scrobbling (disabled by default, and needs your own API key in
+      `Configuration/Secrets.xcconfig` when building)
+      - App **does not** store your Last.fm username or password; it only receives a session key, which macOS may ask to keep in your Keychain.
+    - Reporting issues from within the app
+      - In a build from source this only offers to open a GitHub issue, unless you set
+        `REPORT_ENDPOINT_URL` in `Configuration/Secrets.xcconfig`.
+- It doesn't have any analytics on how you use the app.
+- It never changes the contents or tags of your audio files. The only file changes it makes
+  are the ones you ask for: writing playlist files and moving a track to the Trash.
 - Your library data remains offline always.
 
 ## 🏗️ Development
 
-### Motivation
+### Why this fork
 
-I have a large collection of music files that I’ve gathered over the years, and I missed having a good offline
-music player on macOS. I've used several free and paid options but I missed the simplicity and features commonly
-found in streaming apps; so I built Petrichor to scratch that itch and learn Swift and macOS app development
-along the way!
+Geosmin started as a few fixes for a large personal library: opening files from Finder,
+keeping playlists in step with M3U files shared with other players, and trashing bad
+tracks. It grew into a set of changes and a new look that went too far from upstream to send
+back as pull requests, so it now lives under its own name. Upstream Petrichor is still the
+place for the original app and its releases.
 
 ### Implementation Overview
 
 - Built with Swift and SwiftUI with some parts in AppKit for the best macOS integration.
 - Once folders containing music files are added, the app scans them, extracts required metadata, and populates the SQLite database.
-- The app does **not** alter your music files, it only reads from the directories you add.
+- The app never alters the contents or tags of your music files. It writes only playlist files (exports and playlist folders) and moves a track to the Trash when asked.
 - Tracks searching is handled by [SQLite FTS5](https://www.sqlite.org/fts5.html).
 - Playback and metadata reading are handled by [CrescendoKit](https://github.com/kushalpandya/CrescendoKit), which uses FFmpeg and TagLib for broad format support.
 
@@ -400,9 +429,12 @@ erDiagram
 
 </details>
 
+The fork adds two tables, `playlist_folders` and `playlist_files`, for playlist folders
+(migration `fork_v1_playlist_files`; see [docs/FORK.md](docs/FORK.md#6-playlist-folders-playlists-kept-in-step-with-m3u-files)).
+
 ### Credits
 
-Petrichor wouldn't be possible without following open source projects!
+Geosmin, like Petrichor, is built on these open source projects:
 
 - [FFmpeg](https://ffmpeg.org/)
 - [TagLib](https://taglib.org/)
@@ -411,32 +443,20 @@ Petrichor wouldn't be possible without following open source projects!
 
 ### Development Setup
 
-- Make sure you’re running macOS 14 or later.
-- Install [Xcode](https://developer.apple.com/xcode/).
-- Clone the repository and open `Petrichor.xcodeproj`
-
-#### Build & Release
-
-You can build your own `.dmg` installer using the [`build-installer.sh`](Scripts/build-installer.sh) script,
-although it requires you to have a paid Apple Developer account to notarize the compiled binary and installer,
-you can use `--bypass-notary` option if you don't want to notarize. To use the script, make sure you have
-following tools installed along with Xcode;
-
-- [xcpretty](https://github.com/xcpretty/xcpretty)
-- [create-dmg](https://github.com/sindresorhus/create-dmg)
-
-## 💖 Sponsors
-
-Thank you to all the sponsors for supporting Petrichor's development!
-
-<p align="center">
-  <img src=".github/assets/sponsors.svg" alt="Sponsors" />
-</p>
+- Install [Xcode](https://developer.apple.com/xcode/) 26 or later (macOS 15 or later).
+- Clone the repository and open `Petrichor.xcodeproj` (the project, scheme and Swift module
+  keep their upstream name `Petrichor`). The Debug build is named Geosmin Dev and has its own
+  data, so it never touches the installed app's library.
+- Optional: copy `Configuration/Secrets.xcconfig.template` to `Configuration/Secrets.xcconfig`
+  for Last.fm, TMDB and problem-report credentials.
+- Logic that needs only Foundation is checked by plain Swift programs: `sh Tests/run.sh`.
 
 ## 📝 License
 
-- Petrichor is licensed under [MIT](LICENSE)
+- Geosmin is a fork of Petrichor, © Kushal Pandya, and like Petrichor is licensed under
+  [MIT](LICENSE).
 - GRDB.swift and Sparkle are licensed under MIT.
 - The playback engine and metadata reader come from [CrescendoKit](https://github.com/kushalpandya/CrescendoKit) (proprietary, binary distribution), which dynamically links FFmpeg (LGPL-2.1-or-later) and statically embeds TagLib (MPL-1.1).
 
-For complete third-party license information, see [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md)
+For complete third-party license information, see [ACKNOWLEDGEMENTS.md](ACKNOWLEDGEMENTS.md).
+If you like the app, consider [sponsoring Petrichor's author](https://github.com/sponsors/kushalpandya).
