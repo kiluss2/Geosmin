@@ -7,11 +7,7 @@ struct InternetRadioView: View {
     @State private var stationsPendingDeletion: [RadioStation] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-
-            Divider()
-
+        Group {
             // The spinner only stands in for an empty list; stored stations show at once.
             if radioManager.stations.isEmpty {
                 if radioManager.isFetchingDefaults || !radioManager.hasLoadedStations {
@@ -26,6 +22,7 @@ struct InternetRadioView: View {
                 ) { stationsPendingDeletion = $0 }
             }
         }
+        .scrollHeaderBar { header }
         .alert(deletionAlertTitle, isPresented: deletionAlertBinding) {
             Button("Cancel", role: .cancel) { stationsPendingDeletion = [] }
             Button("Delete", role: .destructive) {

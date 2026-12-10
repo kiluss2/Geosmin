@@ -21,10 +21,13 @@ When a feature is added or changed, update its section here in the same commit.
 | 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | `97540f4` `dcf6cd0` |
 | 9 | [Add to Playlist checks every playlist](#9-add-to-playlist-checks-every-playlist) | 2026-12-08 | `d8cd7f7` |
 | 10 | [The app is named Geosmin](#10-the-app-is-named-geosmin) | 2026-12-09 | `4a91e1c` |
+| 11 | [Floating glass player bar](#11-floating-glass-player-bar) | 2026-12-09 | — |
+| 12 | [Geosmin icon and accent color](#12-geosmin-icon-and-accent-color) | 2026-12-09 | — |
+| 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | — |
 
 ## 1. Open audio files and M3U playlists from Finder
 
-Petrichor appears in Finder's **Open With** menu for audio files and `.m3u` / `.m3u8`
+Geosmin appears in Finder's **Open With** menu for audio files and `.m3u` / `.m3u8`
 playlists.
 
 - Opened files play for the session only and are never added to the library. A file that
@@ -189,6 +192,88 @@ Problem thanks.
 
 Code: `Petrichor.xcodeproj` (`PRODUCT_NAME`, `INFOPLIST_KEY_CFBundleDisplayName`,
 `PRODUCT_MODULE_NAME`), user-facing strings in Swift and `Resources/Localizable.xcstrings`.
+
+## 11. Floating glass player bar
+
+On macOS 26 and later the player bar floats above the bottom of the window as a rounded
+Liquid Glass panel, inset from the edges, and lists scroll on under it. While "Tint interface
+with album artwork colors" is on, the glass takes a light wash of the artwork's main color;
+artist and album text is drawn a little stronger so it stays readable over light artwork.
+The "Player bar background style" choice is hidden there because the glass replaces it.
+
+Inside the bar: the artwork corners follow the bar's curve, the play button is tinted glass,
+the buttons on the right are bare icons (queue or lyrics, while shown, become tinted glass),
+the format details read as plain text (`FLAC · 96.0 kHz · Stereo`), and the volume
+percentage shown while dragging floats in a glass capsule. The Home / Library / Playlists
+switcher in the toolbar marks the selected section with a neutral glass lozenge, like the
+system's segmented controls, instead of a solid accent pill.
+
+macOS 15 keeps the full-width bar, its controls, the accent pill and the background setting.
+
+Code: `Views/Components/PlayerBarGlass.swift`, `Views/Main/PlayerView.swift`,
+`Views/Main/ContentView.swift`, `Views/Settings/AppearanceTabView.swift`,
+`Views/Components/Widgets/TabbedButtons.swift`.
+
+## 12. Geosmin icon and accent color
+
+The app icon keeps Petrichor's glass music notes over a faint play triangle, on a warm
+orange-to-violet gradient instead of blue (Debug: the same notes in that gradient on a light
+gray plate). The app's accent color, used for selections, the selected toolbar tab and the
+playing row, is a coral rose from the middle of that gradient (lighter in dark mode). It
+applies while the system accent color is set to Multicolor; a color chosen in System Settings
+still wins.
+
+Highlights the app draws itself use the icon's orange-to-violet gradient instead of the flat
+accent: the selected sidebar row, the selected item in the Library and Folders columns, the
+playing row in the Play Queue, the selected tab on macOS 15, and the played part of the
+progress bar while "Tint interface with album artwork colors" is off (the gradient spans the
+whole track, so its colors are revealed as the song plays). The Mini Player and Immersive
+queues keep the artwork color. System controls (toggles, checkboxes, the volume slider,
+focus rings, menus) take a single color, so they stay coral.
+
+Code: `Views/Components/AccentGradient.swift`, `Views/Components/Sidebar/SidebarItemRow.swift`,
+`Views/Folders/FolderSidebarView.swift`, `Views/Main/PlayQueueView.swift`,
+`Views/Main/PlayerProgressBar.swift`, `Views/Components/Widgets/TabbedButtons.swift`;
+`Resources/AppIcon.icon`, `Resources/AppIconDev.icon` (Icon Composer documents),
+`Resources/Assets.xcassets/AccentColor.colorset`, and the rendered
+`Resources/Assets.xcassets/DefaultAppIcon.imageset/AppIcon.png` (About window) and
+`.github/assets/DefaultAppIcon.png` (README), exported with Xcode's `ictool`.
+
+## 13. Glass sidebar and side panel, lists under the toolbar
+
+On macOS 26 and later the main window follows the App Store's layout:
+
+- The left sidebar is a rounded Liquid Glass panel inset from the window edges. It reaches
+  up to the top of the window, so the window buttons sit inside it, while its items start
+  below the toolbar.
+- The right panel (Play Queue, Lyrics, Track Info) is a glass panel too, below the toolbar.
+- Discover scrolls on under the toolbar, with the system's soft blur at the top edge; its
+  section titles scroll with the page instead of pinning. Elsewhere the list's header (title,
+  sort and options) has no band, and the rows fade out beneath it.
+- Lists scroll on under the player bar. Rows show through the top of its glass and fade out
+  before the gutter below it.
+- The Library column has no material of its own, so it shares the window background with the
+  track list.
+- Hairlines that only split regions are gone: under the toolbar, under the headers, below a
+  playlist's header, and between the glass panels and the content (the gap between them is
+  still where you drag to resize). The empty header row at the top of the Home and Library
+  sidebars is gone too. The line between the Library column and the track list stays, as
+  that is where it resizes.
+- The player bar's margin matches the panels' (10 pt), so their edges line up.
+
+Known limits: a track table's column titles (Title, Artist…) are drawn by AppKit on an
+opaque row, so rows pass behind it; the Albums and Artists grids are an AppKit view and stay
+below their header.
+
+macOS 15 keeps the edge-to-edge columns, the hairlines and the opaque headers.
+
+Code: `Views/Components/GlassPanel.swift`, `Views/Components/ScrollHeaderBar.swift`,
+`Views/Components/PersistentSplitView.swift`, `Views/Components/ListHeader.swift`,
+`Views/Main/ContentView.swift`, the sidebars (`HomeSidebarView`, `LibraryTypeSidebarView`,
+`LibrarySidebarView`, `PlaylistSidebarView`, `FolderSidebarView`), the side panels
+(`PlayQueueView`, `TrackLyricsView`, `TrackDetailView`) and the content views (`DiscoverView`,
+`HomeView`, `EntityTypeView`, `LibraryView`, `FoldersView`, `InternetRadioView`,
+`PlaylistDetailView`).
 
 ## Tests
 

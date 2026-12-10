@@ -19,16 +19,22 @@ struct HomeSidebarView: View {
         return internetRadioEnabled ? HomeSidebarItem.HomeItemType.allCases.count : 2
     }
 
+    @Environment(\.isInGlassPanel)
+    private var isInGlassPanel
+
     var body: some View {
         VStack(spacing: 0) {
-            // Header
-            ListHeader(opaque: true) {
-                Text("")
-                    .headerTitleStyle()
-                Spacer()
+            // Empty header that lines the column up with the content headers; a glass
+            // panel has no such row to line up with.
+            if !isInGlassPanel {
+                ListHeader(opaque: true) {
+                    Text("")
+                        .headerTitleStyle()
+                    Spacer()
+                }
+
+                Divider()
             }
-            
-            Divider()
             
             // All items in one list
             // `SidebarView` has several optional closure parameters; explicit labels keep this call readable.

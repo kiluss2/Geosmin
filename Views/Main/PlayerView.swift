@@ -78,8 +78,12 @@ struct PlayerView: View {
             // Artwork-tinted backdrop, isolated into its own equatable view so the
             // frequent play/pause and progress-time re-renders of this body don't
             // re-evaluate (and visibly flash) the gradient and material.
-            PlayerBarBackground(colors: gradientColors, style: playerBarBackgroundStyle)
-                .equatable()
+            // On macOS 26+ the bar is a floating Liquid Glass panel tinted by
+            // `playerBarGlass`, so the gradient backdrop is not drawn.
+            if !usesGlassBar {
+                PlayerBarBackground(colors: gradientColors, style: playerBarBackgroundStyle)
+                    .equatable()
+            }
 
             // Content layer
             HStack(spacing: 20) {
@@ -100,6 +104,8 @@ struct PlayerView: View {
             .padding(.vertical, 12)
         }
         .frame(maxWidth: .infinity)
+        .playerBarGlass(tint: glassTint)
+        .animation(.easeInOut(duration: AnimationDuration.standardDuration), value: glassTint)
         .onAppear {
             setupInitialState()
         }
@@ -117,6 +123,18 @@ struct PlayerView: View {
         }
     }
 
+    private var usesGlassBar: Bool {
+        if #available(macOS 26.0, *) { return true }
+        return false
+    }
+
+    /// The artwork's dominant color washed into the glass, or none when artwork
+    /// tinting is off or the artwork has no colors yet.
+    private var glassTint: Color? {
+        guard useArtworkColors, let color = gradientColors.first else { return nil }
+        return color.opacity(colorScheme == .dark ? 0.3 : 0.35)
+    }
+
     // MARK: - View Sections
 
     private var leftSection: some View {
@@ -132,7 +150,10 @@ struct PlayerView: View {
     private var centerSection: some View {
         VStack(spacing: 8) {
             playbackControls
-            PlayerProgressBar(accent: controlAccent)
+            PlayerProgressBar(
+                accent: controlAccent,
+                fillGradient: controlsTinted ? nil : [AccentGradient.leading, AccentGradient.trailing]
+            )
                 .frame(height: 14)
         }
         .frame(maxWidth: PlayerProgressBar.preferredWidth)
@@ -257,11 +278,7 @@ struct PlayerView: View {
                 stopInsteadOfPause: playbackManager.hasStation
             )
                 .frame(width: 42, height: 42)
-                .background(
-                    Circle()
-                        .fill(controlTint)
-                        .shadow(color: controlTint.opacity(0.3), radius: 6, x: 0, y: 3)
-                )
+                .playerBarPlayButtonBackground(tint: controlTint)
         })
         .buttonStyle(PlainButtonStyle())
         .hoverEffect(scale: 1.1)
@@ -371,11 +388,7 @@ struct PlayerView: View {
                     .font(.caption)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color(nsColor: .controlBackgroundColor))
-                            .shadow(radius: 2)
-                    )
+                    .playerBarTooltipBackground()
                     .offset(x: 100 * CGFloat(displayedVolume) - 15, y: -25)
                     .transition(.opacity)
                     .animation(.easeInOut(duration: 0.1), value: displayedVolume)
@@ -391,10 +404,7 @@ struct PlayerView: View {
                 .font(.system(size: 16))
                 .foregroundColor(rightSidebarContent == .queue ? .white : .secondary)
                 .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(rightSidebarContent == .queue ? controlTint : Color.secondary.opacity(0.1))
-                )
+                .playerBarButtonBackground(isActive: rightSidebarContent == .queue, tint: controlTint)
         })
         .buttonStyle(PlainButtonStyle())
         .hoverEffect(scale: 1.1)
@@ -410,10 +420,7 @@ struct PlayerView: View {
                 .font(.system(size: 14))
                 .foregroundColor(.secondary)
                 .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(Color.secondary.opacity(0.1))
-                )
+                .playerBarButtonBackground()
         })
         .buttonStyle(PlainButtonStyle())
         .disabled(!playbackManager.hasPlayableContent)
@@ -430,10 +437,7 @@ struct PlayerView: View {
                 .font(.system(size: 14))
                 .foregroundColor(.secondary)
                 .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(Color.secondary.opacity(0.1))
-                )
+                .playerBarButtonBackground()
         })
         .buttonStyle(PlainButtonStyle())
         .disabled(!playbackManager.hasPlayableContent)
@@ -449,10 +453,7 @@ struct PlayerView: View {
             Image(Icons.customLyrics)
                 .foregroundColor(rightSidebarContent == .lyrics ? .white : .secondary)
                 .frame(width: 32, height: 32)
-                .background(
-                    Circle()
-                        .fill(rightSidebarContent == .lyrics ? controlTint : Color.secondary.opacity(0.1))
-                )
+                .playerBarButtonBackground(isActive: rightSidebarContent == .lyrics, tint: controlTint)
         })
         .buttonStyle(PlainButtonStyle())
         .disabled(!hasCurrentTrack)
@@ -572,6 +573,13 @@ struct PlayerTrackDetailsView: View, Equatable {
     private var titleFontSize: CGFloat { showTechnicalInfo ? 14 : 16 }
     private var artistFontSize: CGFloat { showTechnicalInfo ? 12 : 14 }
     private var albumFontSize: CGFloat { showTechnicalInfo ? 11 : 13 }
+    /// The glass bar on macOS 26+ can be tinted with a light artwork color, where
+    /// the plain secondary gray fades out; a stronger primary keeps it readable.
+    private var secondaryTextColor: Color {
+        if #available(macOS 26.0, *) { return .primary.opacity(0.75) }
+        return .secondary
+    }
+
     private var rowSpacing: CGFloat { showTechnicalInfo ? 4 : 10 }
     private var titleRowHeight: CGFloat { showTechnicalInfo ? 16 : 20 }
     private var textRowHeight: CGFloat { showTechnicalInfo ? 15 : 18 }
@@ -605,7 +613,7 @@ struct PlayerTrackDetailsView: View, Equatable {
             MarqueeText(
                 text: track?.displayArtist ?? "",
                 font: .system(size: artistFontSize),
-                color: .secondary
+                color: secondaryTextColor
             )
             .frame(height: textRowHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -617,7 +625,7 @@ struct PlayerTrackDetailsView: View, Equatable {
             MarqueeText(
                 text: track?.displayAlbum ?? "",
                 font: .system(size: albumFontSize),
-                color: .secondary
+                color: secondaryTextColor
             )
             .frame(height: textRowHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -632,24 +640,30 @@ struct PlayerTrackDetailsView: View, Equatable {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Codec, bitrate (lossy only: pointless for lossless), sample rate and channels.
+    private func formatDetails(of track: Track) -> [String] {
+        [
+            track.codecDisplay,
+            track.isLossless ? nil : track.bitrateDisplay,
+            track.sampleRateDisplay,
+            track.channelsDisplay
+        ].compactMap { $0 }
+    }
+
     private var formatBadgeRow: some View {
         HStack(spacing: 4) {
             if let track = track {
                 if track.isLossless {
                     LosslessLabel(iconSize: 12, font: .system(size: 10), spacing: 3)
                 }
-                if let codec = track.codecDisplay {
-                    FormatBadge(text: codec)
-                }
-                // No need to show Bitrate for Lossless tracks, as it is pointless
-                if !track.isLossless, let bitrate = track.bitrateDisplay {
-                    FormatBadge(text: bitrate)
-                }
-                if let sampleRate = track.sampleRateDisplay {
-                    FormatBadge(text: sampleRate)
-                }
-                if let channels = track.channelsDisplay {
-                    FormatBadge(text: channels)
+                if #available(macOS 26.0, *) {
+                    // Boxed badges look muddy on the glass bar: plain text instead.
+                    Text(formatDetails(of: track).joined(separator: " · "))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(secondaryTextColor)
+                        .lineLimit(1)
+                } else {
+                    ForEach(formatDetails(of: track), id: \.self) { FormatBadge(text: $0) }
                 }
             }
         }
@@ -775,9 +789,9 @@ struct AlbumArtworkContent: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .clipShape(RoundedRectangle(cornerRadius: playerBarArtworkCornerRadius, style: .continuous))
         } else {
-            RoundedRectangle(cornerRadius: 5)
+            RoundedRectangle(cornerRadius: playerBarArtworkCornerRadius, style: .continuous)
                 .fill(Color.secondary.opacity(0.15))
                 .overlay(
                     Image(systemName: placeholderIcon)

@@ -186,9 +186,13 @@ struct SidebarItemRow<Item: SidebarItem>: View {
 
     private var rowBackground: some View {
         RoundedRectangle(cornerRadius: 6)
-            .fill(backgroundColor)
+            .fill(backgroundStyle)
             .animation(.easeInOut(duration: 0.1), value: isHovered)
             .animation(.easeInOut(duration: 0.05), value: isSelected)
+    }
+
+    private var backgroundStyle: AnyShapeStyle {
+        isSelected ? AnyShapeStyle(AccentGradient.horizontal) : AnyShapeStyle(backgroundColor)
     }
 
     private var backgroundColor: Color {

@@ -15,7 +15,7 @@ struct PlaylistSidebarView: View {
         VStack(spacing: 0) {
             sidebarHeader
 
-            Divider()
+            PanelHeaderDivider()
 
             playlistsList
         }

@@ -23,11 +23,7 @@ struct EntityTypeView: View {
     @State private var search: EntityGridSearch?
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-
-            Divider()
-
+        Group {
             if isLoading {
                 ActivityAnimation(size: .large)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -39,6 +35,7 @@ struct EntityTypeView: View {
                 grid
             }
         }
+        .scrollHeaderBar { header }
         .task(id: "\(filterType.rawValue)-\(refreshGeneration)") {
             await load()
         }

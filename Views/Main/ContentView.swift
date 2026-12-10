@@ -89,12 +89,25 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
-            // Main Content Area with Queue
-            mainContentArea
+            if #available(macOS 26.0, *) {
+                // No hairline under the toolbar: the glass panels and the floating
+                // player bar separate the regions.
+                // The player bar floats over the bottom of the content, so lists
+                // scroll under its glass instead of stopping above it.
+                mainContentArea
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        playerControls
+                            .animation(.easeInOut(duration: 0.3), value: libraryManager.folders.isEmpty)
+                    }
+            } else {
+                Divider()
 
-            playerControls
-                .animation(.easeInOut(duration: 0.3), value: libraryManager.folders.isEmpty)
+                // Main Content Area with Queue
+                mainContentArea
+
+                playerControls
+                    .animation(.easeInOut(duration: 0.3), value: libraryManager.folders.isEmpty)
+            }
         }
         .onKeyPress(.space) {
             if isCurrentlyEditingText() {
@@ -312,6 +325,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             PersistentSplitView(
+                floatingPanels: true,
                 left: {
                     leftSidebar
                 },
@@ -360,7 +374,7 @@ struct ContentView: View {
                 Text(title).headerTitleStyle()
                 Spacer()
             }
-            Divider()
+            PanelHeaderDivider()
             Spacer()
         }
     }
@@ -410,7 +424,7 @@ struct ContentView: View {
                 get: { rightSidebarContent == .queue },
                 set: { if !$0 { rightSidebarContent = .none } }
             ))
-            .background(.ultraThinMaterial)
+            .sidePanelMaterial()
         case .trackDetail(let track):
             TrackDetailView(track: track) {
                 rightSidebarContent = .none
@@ -419,7 +433,7 @@ struct ContentView: View {
             TrackLyricsView {
                 rightSidebarContent = .none
             }
-            .background(.ultraThinMaterial)
+            .sidePanelMaterial()
         case .none:
             EmptyView()
         }
@@ -428,13 +442,38 @@ struct ContentView: View {
     @ViewBuilder private var playerControls: some View {
         // A file opened from Finder can play before any library exists.
         if libraryManager.isLocalLibraryReady || !radioManager.stations.isEmpty || playbackManager.currentTrack != nil {
-            PlayerView(
-                rightSidebarContent: $rightSidebarContent
-            )
-            .frame(height: 110)
-            .background(.windowBackground)
-            .shadow(color: .black.opacity(0.08), radius: 10, x: 0, y: -4)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            if #available(macOS 26.0, *) {
+                PlayerView(
+                    rightSidebarContent: $rightSidebarContent
+                )
+                .frame(height: 96)
+                // Same gutter as the glass panels, so their edges line up with the bar.
+                .padding(.horizontal, glassPanelInset)
+                .padding(.bottom, glassPanelInset)
+                // Rows show through the top of the glass, then fade out, so none reappears
+                // in the gutter below the bar.
+                .background {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: Color(nsColor: .windowBackgroundColor), location: 0.7)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .allowsHitTesting(false)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+                PlayerView(
+                    rightSidebarContent: $rightSidebarContent
+                )
+                .frame(height: 110)
+                .background(.windowBackground)
+                .shadow(color: .black.opacity(0.08), radius: 10, x: 0, y: -4)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
     }
 
@@ -859,4 +898,16 @@ class WindowManager {
             let coordinator = AppCoordinator()
             return coordinator.playlistManager
         }())
+}
+
+private extension View {
+    /// The side panel's own material; on macOS 26 it floats on a glass panel instead.
+    @ViewBuilder
+    func sidePanelMaterial() -> some View {
+        if #available(macOS 26.0, *) {
+            self
+        } else {
+            background(.ultraThinMaterial)
+        }
+    }
 }

@@ -114,8 +114,7 @@ struct TabbedButtons<Item: TabbedItem>: View {
                 let buttonWidth = totalWidth / CGFloat(items.count)
                 let xOffset = CGFloat(selectedIndex) * buttonWidth + 4 // Account for padding
 
-                RoundedRectangle(cornerRadius: style.backgroundViewRadius ?? 8)
-                    .fill(Color.accentColor)
+                selectionIndicator
                     .frame(
                         width: buttonWidth - 1, // Account for spacing
                         height: geometry.size.height - 8 // Account for padding
@@ -126,6 +125,18 @@ struct TabbedButtons<Item: TabbedItem>: View {
                     )
                     .animation(.easeInOut(duration: AnimationConstants.transformDuration), value: selectedIndex)
             }
+        }
+    }
+
+    /// The pill under the selected tab. In the macOS 26 toolbar (`.modern`) it is a
+    /// glass lozenge like the system's own segmented controls; elsewhere a flat fill.
+    @ViewBuilder private var selectionIndicator: some View {
+        let shape = RoundedRectangle(cornerRadius: style.backgroundViewRadius ?? 8, style: .continuous)
+        if #available(macOS 26.0, *), style == .modern {
+            Color.clear
+                .glassEffect(.regular.interactive(), in: shape)
+        } else {
+            shape.fill(AccentGradient.horizontal)
         }
     }
 }
@@ -219,11 +230,17 @@ private struct TabbedButton<Item: TabbedItem>: View {
         }
     }
 
+    /// Text on the neutral glass lozenge stays primary; on a colored pill it is white.
+    private var selectedColor: Color {
+        if #available(macOS 26.0, *), style == .modern { return .primary }
+        return .white
+    }
+
     private var foregroundStyle: AnyShapeStyle {
         if animation == .transform {
             // For transform animation, delay white text until background is in position
             if isSelected {
-                return AnyShapeStyle(Color.white)
+                return AnyShapeStyle(selectedColor)
             } else if isHovered {
                 return AnyShapeStyle(Color.primary)
             } else {
@@ -232,7 +249,7 @@ private struct TabbedButton<Item: TabbedItem>: View {
         } else {
             // Original fade animation behavior
             if isSelected {
-                return AnyShapeStyle(Color.white)
+                return AnyShapeStyle(selectedColor)
             } else if isHovered {
                 return AnyShapeStyle(Color.primary)
             } else {
@@ -245,7 +262,7 @@ private struct TabbedButton<Item: TabbedItem>: View {
         if animation == .transform {
             // For transform animation, delay white text until background is in position
             if isSelected {
-                return .white
+                return selectedColor
             } else if isHovered {
                 return .primary
             } else {
@@ -254,7 +271,7 @@ private struct TabbedButton<Item: TabbedItem>: View {
         } else {
             // Original fade animation behavior
             if isSelected {
-                return .white
+                return selectedColor
             } else if isHovered {
                 return .primary
             } else {
@@ -268,9 +285,9 @@ private struct TabbedButton<Item: TabbedItem>: View {
             // Original fade animation
             RoundedRectangle(cornerRadius: style.backgroundViewRadius ?? 6)
                 .fill(
-                    isSelected ? Color.accentColor :
-                        isHovered ? Color.primary.opacity(0.06) :
-                        Color.clear
+                    isSelected ? AnyShapeStyle(AccentGradient.horizontal) :
+                        isHovered ? AnyShapeStyle(Color.primary.opacity(0.06)) :
+                        AnyShapeStyle(Color.clear)
                 )
                 .animation(.easeOut(duration: AnimationConstants.fadeDuration), value: isSelected)
                 .animation(.easeOut(duration: AnimationConstants.hoverDuration), value: isHovered)

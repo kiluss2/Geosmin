@@ -7,6 +7,11 @@ struct ListHeaderStyle: ViewModifier {
     let padding: EdgeInsets
     let opaque: Bool
 
+    @Environment(\.isInGlassPanel)
+    private var isInGlassPanel
+    @Environment(\.isInScrollHeaderBar)
+    private var isInScrollHeaderBar
+
     init(height: CGFloat = 36, padding: EdgeInsets? = nil, opaque: Bool = false) {
         self.height = height
         self.padding = padding ?? EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
@@ -18,7 +23,7 @@ struct ListHeaderStyle: ViewModifier {
             .padding(padding)
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(opaque ? Color(NSColor.controlBackgroundColor) : Color(NSColor.clear))
+            .background(opaque && !isInGlassPanel && !isInScrollHeaderBar ? Color(NSColor.controlBackgroundColor) : Color(NSColor.clear))
     }
 }
 

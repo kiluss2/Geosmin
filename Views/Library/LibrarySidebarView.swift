@@ -20,28 +20,23 @@ struct LibrarySidebarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header with filter type and search
+        SidebarView(
+            filterItems: filteredItems,
+            filterType: selectedFilterType,
+            totalTracksCount: libraryManager.globalSearchText.isEmpty ?
+                libraryManager.totalTrackCount :
+                libraryManager.searchResults.count,
+            selectedItem: $selectedSidebarItem,
+            showAllItem: !libraryManager.globalSearchText.isEmpty,
+            onItemTap: { item in
+                handleItemSelection(item)
+            },
+            contextMenuItems: { item in
+                createContextMenuItems(for: item)
+            }
+        )
+        .scrollHeaderBar {
             headerSection
-
-            Divider()
-
-            // Sidebar content
-            SidebarView(
-                filterItems: filteredItems,
-                filterType: selectedFilterType,
-                totalTracksCount: libraryManager.globalSearchText.isEmpty ?
-                    libraryManager.totalTrackCount :
-                    libraryManager.searchResults.count,
-                selectedItem: $selectedSidebarItem,
-                showAllItem: !libraryManager.globalSearchText.isEmpty,
-                onItemTap: { item in
-                    handleItemSelection(item)
-                },
-                contextMenuItems: { item in
-                    createContextMenuItems(for: item)
-                }
-            )
         }
         .onAppear {
             // First update the filtered items

@@ -4,6 +4,7 @@ import SwiftUI
 
 private struct NativeProgressConfiguration {
     let accent: NSColor
+    let fillGradient: [NSColor]?
     let neutral: NSColor
     let scale: CGFloat
     let compactStreamIndicator: Bool
@@ -17,6 +18,9 @@ private struct NativeProgressConfiguration {
 /// view updates its labels and layers directly from `PlaybackProgressState`.
 struct PlayerProgressBar: NSViewRepresentable {
     let accent: Color
+    /// Colors the played part with this gradient, laid over the whole track so the
+    /// colors are revealed as the track plays. `nil` fills it with `accent`.
+    var fillGradient: [Color]?
     var neutral: Color = .secondary
     var scale: CGFloat = 1
     var compactStreamIndicator = false
@@ -37,6 +41,7 @@ struct PlayerProgressBar: NSViewRepresentable {
         let streamIsLive = playbackManager.radioConnectionPhase == .playing
         view.configure(NativeProgressConfiguration(
             accent: NSColor(accent),
+            fillGradient: fillGradient?.map { NSColor($0) },
             neutral: NSColor(neutral),
             scale: scale,
             compactStreamIndicator: compactStreamIndicator,
@@ -57,12 +62,13 @@ final class NativePlayerProgressView: NSView {
     private let elapsedLabel = NSTextField(labelWithString: "0:00")
     private let trailingLabel = NSTextField(labelWithString: "0:00")
     private let trackLayer = CALayer()
-    private let fillLayer = CALayer()
+    private let fillLayer = CAGradientLayer()
     private let bufferingLayer = CALayer()
     private let liveDotLayer = CALayer()
     private let thumbLayer = CALayer()
 
     private var accent = NSColor.controlAccentColor
+    private var fillGradient: [NSColor]?
     private var neutral = NSColor.secondaryLabelColor
     private var scale: CGFloat = 1
     private var compactStreamIndicator = false
@@ -113,6 +119,7 @@ final class NativePlayerProgressView: NSView {
             currentTime = playbackManager?.playbackProgressState.currentTime ?? 0
         }
         accent = configuration.accent
+        fillGradient = configuration.fillGradient
         neutral = configuration.neutral
         if scale != configuration.scale {
             scale = configuration.scale
@@ -248,6 +255,8 @@ final class NativePlayerProgressView: NSView {
         CATransaction.setAnimationDuration(animated ? 0.2 : 0)
         trackLayer.frame = frame
         fillLayer.frame = CGRect(x: frame.minX, y: frame.minY, width: fillWidth, height: frame.height)
+        fillLayer.startPoint = CGPoint(x: 0, y: 0.5)
+        fillLayer.endPoint = CGPoint(x: fillWidth > 0 ? frame.width / fillWidth : 1, y: 0.5)
         bufferingLayer.bounds = CGRect(x: 0, y: 0, width: bufferWidth, height: frame.height)
         bufferingLayer.position = CGPoint(x: frame.minX + bufferWidth / 2, y: frame.midY)
         bufferingLayer.zPosition = 1
@@ -305,7 +314,13 @@ final class NativePlayerProgressView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         trackLayer.backgroundColor = neutral.withAlphaComponent(compactStreamIndicator ? 0.3 : 0.2).cgColor
-        fillLayer.backgroundColor = accent.withAlphaComponent(isStream ? 0.45 : 1).cgColor
+        if let fillGradient, !isStream {
+            fillLayer.colors = fillGradient.map(\.cgColor)
+            fillLayer.backgroundColor = nil
+        } else {
+            fillLayer.colors = nil
+            fillLayer.backgroundColor = accent.withAlphaComponent(isStream ? 0.45 : 1).cgColor
+        }
         bufferingLayer.backgroundColor = accent.withAlphaComponent(0.6).cgColor
         liveDotLayer.backgroundColor = NSColor.systemRed.cgColor
         thumbLayer.backgroundColor = accent.cgColor

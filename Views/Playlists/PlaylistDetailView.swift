@@ -64,7 +64,7 @@ struct PlaylistDetailView: View {
             VStack(spacing: 0) {
                 playlistHeader
 
-                Divider()
+                PreGlassDivider()
 
                 playlistContent
             }

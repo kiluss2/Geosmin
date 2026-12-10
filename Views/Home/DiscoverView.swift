@@ -125,7 +125,7 @@ struct DiscoverView: View {
 
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
-                    LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    LazyVStack(spacing: 0, pinnedViews: Self.pinnedSectionViews) {
                         Section {
                             featuredRow
                         } header: {
@@ -161,6 +161,7 @@ struct DiscoverView: View {
                         }
                     }
                 }
+                .scrollEdgeEffectStyleSoftTop()
             }
             .background {
                 GeometryReader { geometry in
@@ -252,6 +253,13 @@ struct DiscoverView: View {
     private func listState(for section: DiscoverSection, emptyMessage: String) -> EntityListState {
         if section.isLoading { return .loading }
         return section.entities.isEmpty ? .empty(message: emptyMessage) : .loaded
+    }
+
+    /// On macOS 26 the page scrolls under the toolbar's soft edge, as the App Store does, so
+    /// headers scroll with their rows; an opaque pinned header would cut the page in two.
+    private static var pinnedSectionViews: PinnedScrollableViews {
+        if #available(macOS 26.0, *) { return [] }
+        return [.sectionHeaders]
     }
 
     private func updateMetrics(forAvailableHeight height: CGFloat) {

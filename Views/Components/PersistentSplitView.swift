@@ -30,6 +30,9 @@ struct PersistentSplitView<Left: View, Center: View, Right: View>: View {
     let type: SplitViewType
     let storageKeyLeft: String
     let storageKeyRight: String?
+    /// Floats the side columns on glass panels (macOS 26+) instead of edge-to-edge columns
+    /// split by hairlines.
+    var floatingPanels = false
 
     @ViewBuilder let left: () -> Left
     @ViewBuilder let center: () -> Center
@@ -83,11 +86,13 @@ struct PersistentSplitView<Left: View, Center: View, Right: View>: View {
     init(
         leftStorageKey: String = "leftSidebarSplitPosition",
         rightStorageKey: String = "rightSidebarSplitPosition",
+        floatingPanels: Bool = false,
         @ViewBuilder left: @escaping () -> Left,
         @ViewBuilder center: @escaping () -> Center,
         @ViewBuilder right: @escaping () -> Right
     ) {
         self.type = .both
+        self.floatingPanels = floatingPanels
         self.storageKeyLeft = leftStorageKey
         self.storageKeyRight = rightStorageKey
         self.left = left
@@ -105,16 +110,27 @@ struct PersistentSplitView<Left: View, Center: View, Right: View>: View {
         HStack(spacing: 0) {
             // Left sidebar
             if type == .leftOnly || type == .both {
-                left()
-                    .frame(width: leftWidth)
-                    .frame(maxHeight: .infinity)
-                    .background(.ultraThinMaterial)
-                    .layoutPriority(1)
+                Group {
+                    if usesGlassPanels {
+                        left()
+                            .frame(width: leftWidth)
+                            .frame(maxHeight: .infinity)
+                            .glassPanel(extendsToTop: true)
+                            .padding([.leading, .bottom], glassPanelInset)
+                    } else {
+                        left()
+                            .frame(width: leftWidth)
+                            .frame(maxHeight: .infinity)
+                            .columnMaterial()
+                    }
+                }
+                .layoutPriority(1)
 
                 SplitDivider(
                     splitWidth: $leftWidth,
                     minWidth: SplitViewConstants.leftSidebarMinWidth,
-                    maxWidth: SplitViewConstants.leftSidebarMaxWidth
+                    maxWidth: SplitViewConstants.leftSidebarMaxWidth,
+                    showsLine: !usesGlassPanels
                 ) {
                     UserDefaults.standard.set(Double(leftWidth), forKey: storageKeyLeft)
                 }
@@ -130,17 +146,28 @@ struct PersistentSplitView<Left: View, Center: View, Right: View>: View {
                     splitWidth: $rightWidth,
                     minWidth: SplitViewConstants.rightSidebarMinWidth,
                     maxWidth: SplitViewConstants.rightSidebarMaxWidth,
-                    isLeading: false
+                    isLeading: false,
+                    showsLine: !usesGlassPanels
                 ) {
                     if let key = storageKeyRight {
                         UserDefaults.standard.set(Double(rightWidth), forKey: key)
                     }
                 }
 
-                right()
-                    .frame(width: rightWidth)
-                    .frame(maxHeight: .infinity)
-                    .layoutPriority(1)
+                Group {
+                    if usesGlassPanels {
+                        right()
+                            .frame(width: rightWidth)
+                            .frame(maxHeight: .infinity)
+                            .glassPanel(extendsToTop: false)
+                            .padding([.trailing, .bottom], glassPanelInset)
+                    } else {
+                        right()
+                            .frame(width: rightWidth)
+                            .frame(maxHeight: .infinity)
+                    }
+                }
+                .layoutPriority(1)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -149,6 +176,12 @@ struct PersistentSplitView<Left: View, Center: View, Right: View>: View {
         }
     }
     
+    private var usesGlassPanels: Bool {
+        guard floatingPanels else { return false }
+        if #available(macOS 26.0, *) { return true }
+        return false
+    }
+
     private func hasRightContent() -> Bool {
         !(Right.self == EmptyView.self)
     }
@@ -185,6 +218,8 @@ private struct SplitDivider: View {
     let minWidth: CGFloat
     let maxWidth: CGFloat
     let isLeading: Bool
+    /// False between glass panels: the gap marks the edge, and only the drag area remains.
+    let showsLine: Bool
     let onDragEnded: () -> Void
 
     @State private var isHovering = false
@@ -195,18 +230,20 @@ private struct SplitDivider: View {
         minWidth: CGFloat,
         maxWidth: CGFloat,
         isLeading: Bool = true,
+        showsLine: Bool = true,
         onDragEnded: @escaping () -> Void = {}
     ) {
         self._splitWidth = splitWidth
         self.minWidth = minWidth
         self.maxWidth = maxWidth
         self.isLeading = isLeading
+        self.showsLine = showsLine
         self.onDragEnded = onDragEnded
     }
 
     var body: some View {
         Rectangle()
-            .fill(Color(NSColor.separatorColor))
+            .fill(showsLine ? Color(NSColor.separatorColor) : Color.clear)
             .frame(width: 1)
             .overlay(
                 Rectangle()
@@ -237,5 +274,19 @@ private struct SplitDivider: View {
                             }
                     )
             )
+    }
+}
+
+private extension View {
+    /// The material behind an edge-to-edge left column. On macOS 26 the column shares the
+    /// window's background, as the content beside it does: a material slab there reads as
+    /// a separate block next to the glass sidebar.
+    @ViewBuilder
+    func columnMaterial() -> some View {
+        if #available(macOS 26.0, *) {
+            self
+        } else {
+            background(.ultraThinMaterial)
+        }
     }
 }

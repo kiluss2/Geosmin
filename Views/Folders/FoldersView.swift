@@ -25,13 +25,7 @@ struct FoldersView: View {
     // MARK: - Folder Tracks View
 
     private var folderTracksView: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            folderTracksHeader
-
-            Divider()
-
-            folderTracksContent
-        }
+        folderTracksContent.scrollHeaderBar { folderTracksHeader }
     }
 
     @ViewBuilder private var folderTracksHeader: some View {

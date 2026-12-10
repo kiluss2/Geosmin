@@ -9,15 +9,22 @@ struct LibraryTypeSidebarView: View {
 
     private let items = LibraryFilterType.allCases.map(LibraryTypeSidebarItem.init)
 
+    @Environment(\.isInGlassPanel)
+    private var isInGlassPanel
+
     var body: some View {
         VStack(spacing: 0) {
-            ListHeader(opaque: true) {
-                Text("")
-                    .headerTitleStyle()
-                Spacer()
-            }
+            // Empty header that lines the column up with the content headers; a glass
+            // panel has no such row to line up with.
+            if !isInGlassPanel {
+                ListHeader(opaque: true) {
+                    Text("")
+                        .headerTitleStyle()
+                    Spacer()
+                }
 
-            Divider()
+                Divider()
+            }
 
             SidebarView(
                 items: items,

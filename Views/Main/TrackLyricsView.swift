@@ -6,7 +6,7 @@ struct TrackLyricsView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
+            PanelHeaderDivider()
             TrackLyricsContent()
         }
     }

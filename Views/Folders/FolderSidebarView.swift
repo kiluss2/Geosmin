@@ -13,7 +13,7 @@ struct FoldersSidebarView: View {
             // Header
             sidebarHeader
 
-            Divider()
+            PanelHeaderDivider()
 
             // Folder tree
             if isLoadingHierarchy {
@@ -206,7 +206,7 @@ private struct FolderNodeRow: View {
             .buttonStyle(.plain)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(backgroundColor)
+                    .fill(isSelected ? AnyShapeStyle(AccentGradient.horizontal) : AnyShapeStyle(backgroundColor))
                     .animation(.easeInOut(duration: AnimationDuration.quickDuration), value: isHovered)
                     .animation(.easeInOut(duration: 0.05), value: isSelected)
             )

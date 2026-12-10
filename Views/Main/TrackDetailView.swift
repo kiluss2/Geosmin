@@ -37,7 +37,7 @@ struct TrackDetailView: View {
                 // Header with close button
                 headerSection
 
-                Divider()
+                PanelHeaderDivider()
 
                 // Show loading or content based on state
                 if isLoading && fullTrack == nil {

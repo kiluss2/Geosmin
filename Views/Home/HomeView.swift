@@ -190,34 +190,33 @@ struct HomeView: View {
     // MARK: - Tracks View
     
     private var tracksView: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
+        tracksContent.scrollHeaderBar {
             TrackListHeader(
                 title: String(localized: "All tracks"),
                 sortOrder: $trackTableSortOrder,
                 tableRowSize: $trackTableRowSize
             )
-            
-            Divider()
-            
-            // Show loading, the search results or all tracks
-            if isSearching {
-                if libraryManager.searchResults.isEmpty {
-                    ContentUnavailableView.search(text: libraryManager.globalSearchText)
-                } else {
-                    tracksTable(libraryManager.searchResults)
-                }
-            } else if libraryManager.tracks.isEmpty {
-                ActivityAnimation(size: .large)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .onAppear {
-                        Task {
-                            await libraryManager.loadAllTracks()
-                        }
-                    }
+        }
+    }
+
+    /// The loading state, the search results or all tracks.
+    @ViewBuilder private var tracksContent: some View {
+        if isSearching {
+            if libraryManager.searchResults.isEmpty {
+                ContentUnavailableView.search(text: libraryManager.globalSearchText)
             } else {
-                tracksTable(libraryManager.tracks)
+                tracksTable(libraryManager.searchResults)
             }
+        } else if libraryManager.tracks.isEmpty {
+            ActivityAnimation(size: .large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onAppear {
+                    Task {
+                        await libraryManager.loadAllTracks()
+                    }
+                }
+        } else {
+            tracksTable(libraryManager.tracks)
         }
     }
 

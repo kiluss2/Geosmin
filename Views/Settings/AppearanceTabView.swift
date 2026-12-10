@@ -90,14 +90,18 @@ struct AppearanceTabView: View {
                 Toggle("Tint interface with album artwork colors", isOn: $useArtworkColors)
                     .help("Applies a gradient background derived from album artwork colors across the app")
 
-                Picker("Player bar background style", selection: $playerBarBackgroundStyle) {
-                    ForEach(PlayerBarBackgroundStyle.allCases, id: \.self) { style in
-                        Text(style.displayName).tag(style)
+                // macOS 26+ draws the player bar as tinted glass, so the backdrop
+                // style has nothing to choose there.
+                if #available(macOS 26.0, *) {} else {
+                    Picker("Player bar background style", selection: $playerBarBackgroundStyle) {
+                        ForEach(PlayerBarBackgroundStyle.allCases, id: \.self) { style in
+                            Text(style.displayName).tag(style)
+                        }
                     }
+                    .pickerStyle(.radioGroup)
+                    .disabled(!useArtworkColors)
+                    .padding(.leading, dependentIndent)
                 }
-                .pickerStyle(.radioGroup)
-                .disabled(!useArtworkColors)
-                .padding(.leading, dependentIndent)
 
                 Toggle("Color playback and audio controls", isOn: $tintPlaybackControls)
                     .help("Uses the album artwork's dominant color for playback and volume controls in the player, Mini Player, and Immersive mode")

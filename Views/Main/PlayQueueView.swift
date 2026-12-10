@@ -10,7 +10,7 @@ struct PlayQueueView: View {
     var body: some View {
         VStack(spacing: 0) {
             queueHeader
-            Divider()
+            PanelHeaderDivider()
 
             PlayQueueContent()
         }
@@ -318,7 +318,13 @@ struct PlayQueueRow: View {
     private var rowBackground: some View {
         ZStack {
             if isCurrentTrack {
-                accentColor
+                // The main queue uses the app accent, drawn as the icon's gradient; the mini
+                // player and immersive mode pass an artwork color and keep it flat.
+                if accentColor == .accentColor {
+                    AccentGradient.horizontal
+                } else {
+                    accentColor
+                }
             } else if isHovered {
                 accentColor.opacity(0.1)
             } else {

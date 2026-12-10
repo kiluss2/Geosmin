@@ -134,8 +134,7 @@ struct LibraryView: View {
     // MARK: - Tracks List View
 
     private var tracksListView: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
+        tracksListContent.scrollHeaderBar {
             TrackListHeader(
                 title: headerTitle,
                 sortOrder: $trackTableSortOrder,
@@ -145,38 +144,37 @@ struct LibraryView: View {
                 playAction: playVisibleTracks,
                 isPlayDisabled: cachedFilteredTracks.isEmpty || isFilterLoading
             )
+        }
+    }
 
-            Divider()
-
-            // Tracks list content
-            if isFilterLoading {
-                ActivityAnimation(size: .large)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if cachedFilteredTracks.isEmpty && !isLibrarySearchActive {
-                emptyFilterView
-            } else {
-                TrackView(
-                    tracks: cachedFilteredTracks,
-                    playlistID: nil,
-                    entityID: nil,
-                    playbackTargetID: playbackTargetID,
-                    grouping: trackGrouping,
-                    fallbackSortOrder: globalFallbackSortOrder,
-                    usesGlobalSortOrder: trackGrouping == .none,
-                    sortOrder: $trackTableSortOrder,
-                    onPlayTrack: { track in
-                        playlistManager.playTrack(track, fromTracks: cachedFilteredTracks)
-                        playlistManager.currentQueueSource = .library
-                    },
-                    contextMenuItems: { track, _ in
-                        TrackContextMenu.createMenuItems(
-                            for: track,
-                            playlistManager: playlistManager,
-                            currentContext: .library
-                        )
-                    }
-                )
-            }
+    @ViewBuilder private var tracksListContent: some View {
+        if isFilterLoading {
+            ActivityAnimation(size: .large)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if cachedFilteredTracks.isEmpty && !isLibrarySearchActive {
+            emptyFilterView
+        } else {
+            TrackView(
+                tracks: cachedFilteredTracks,
+                playlistID: nil,
+                entityID: nil,
+                playbackTargetID: playbackTargetID,
+                grouping: trackGrouping,
+                fallbackSortOrder: globalFallbackSortOrder,
+                usesGlobalSortOrder: trackGrouping == .none,
+                sortOrder: $trackTableSortOrder,
+                onPlayTrack: { track in
+                    playlistManager.playTrack(track, fromTracks: cachedFilteredTracks)
+                    playlistManager.currentQueueSource = .library
+                },
+                contextMenuItems: { track, _ in
+                    TrackContextMenu.createMenuItems(
+                        for: track,
+                        playlistManager: playlistManager,
+                        currentContext: .library
+                    )
+                }
+            )
         }
     }
 
