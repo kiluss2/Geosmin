@@ -15,7 +15,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 2 | [Move to Trash, with Undo](#2-move-to-trash-with-undo) | 2026-11-17 | `c3ce9c0` `48ef351` `2f1038e` `15b5a7c` |
 | 3 | [Go to > Albums for every track](#3-go-to--albums-for-every-track) | 2026-11-17 | `c3ce9c0` |
 | 4 | [Scroll to the playing track](#4-scroll-to-the-playing-track) | 2026-12-03 | `f49559c` |
-| 5 | [Search Home pages in place](#5-search-home-pages-in-place) | 2026-12-07 | `9f2680a` |
+| 5 | [Search Home pages in place](#5-search-home-pages-in-place) | 2026-12-07 | `9f2680a` `a3f9767` |
 | 6 | [Playlist folders: playlists kept in step with M3U files](#6-playlist-folders-playlists-kept-in-step-with-m3u-files) | 2026-12-07 | `db05849` `7ab19d6` |
 | 7 | [Undo removing tracks from a playlist](#7-undo-removing-tracks-from-a-playlist) | 2026-12-07 | `e87cce6` |
 | 8 | [Play a card without opening it](#8-play-a-card-without-opening-it) | 2026-12-08 | `97540f4` `dcf6cd0` |
