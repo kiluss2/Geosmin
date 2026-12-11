@@ -37,6 +37,7 @@ struct CrescendoMetadataReader: MetadataReader {
         }
 
         await map(source, into: &metadata)
+        correctFormatOfDTSWave(&metadata)
 
         // Prefer the tagged front cover; multi-picture files can store a back cover first
         let cover = source.pictures.first { $0.pictureType == "Front Cover" } ?? source.pictures.first
@@ -54,6 +55,15 @@ struct CrescendoMetadataReader: MetadataReader {
         metadata.didInspectArtwork = cover == nil || metadata.artworkData != nil
 
         return metadata
+    }
+
+    /// A WAVE file that carries DTS has a header describing lossless stereo that isn't there.
+    private func correctFormatOfDTSWave(_ metadata: inout TrackMetadata) {
+        guard let head = DTSWave.head(of: metadata.url), DTSWave.isDTS(head) else { return }
+        metadata.codec = DTSWave.codec
+        metadata.lossless = false
+        metadata.bitDepth = nil
+        metadata.channels = DTSWave.channelCount(head)
     }
 
     private func map(_ source: CrescendoMetadata, into metadata: inout TrackMetadata) async {

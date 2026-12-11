@@ -24,6 +24,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 11 | [Floating glass player bar](#11-floating-glass-player-bar) | 2026-12-09 | `24bc00b` |
 | 12 | [Geosmin icon and accent color](#12-geosmin-icon-and-accent-color) | 2026-12-09 | `ffd7a34` `24bc00b` |
 | 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | `24bc00b` |
+| 14 | [DTS inside WAV files](#14-dts-inside-wav-files) | 2026-12-11 | |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -275,6 +276,31 @@ Code: `Views/Components/GlassPanel.swift`, `Views/Components/ScrollHeaderBar.swi
 `HomeView`, `EntityTypeView`, `LibraryView`, `FoldersView`, `InternetRadioView`,
 `PlaylistDetailView`).
 
+## 14. DTS inside WAV files
+
+Surround rips are often DTS streams saved as `.wav` files whose header claims plain 16-bit
+stereo PCM. They used to play as hiss; they now play as music.
+
+Crescendo picks its decoder by file extension, and `.wav` goes to Core Audio, which believes
+the header. So when a `.wav` file is scanned, its first 128 KB are checked for DTS frames, and
+one that has them is recorded with the codec `dts`. When such a track is queued, the engine is
+handed a symbolic link ending in `.dts` (in the app's temporary folder), which goes to FFmpeg.
+The file itself is not changed.
+
+The library, player bar and track info show such a file as DTS with its real channel count,
+for example "6.1 Surround", and without the Lossless badge.
+
+Known limits: a file scanned before this feature still hisses until the next full refresh
+(Settings > Library, hold ⌘ on the refresh button). DTS that starts after about 0.5 seconds of
+silence is not noticed. FFmpeg mixes the channels down to stereo without lowering the level, so
+loud passages can clip; a lower preamp avoids that. Apple's peak limiter as a Crescendo audio
+unit was tried and dropped: left on, it cuts 2 ms at every gapless boundary, and switching it
+mid-queue clicks.
+
+Code: `Core/Playback/DTSWave.swift`, `Core/Playback/CrescendoPlaybackBackend.swift`,
+`Core/Metadata/CrescendoMetadataReader.swift`, `Models/Core/AudioFormatDescribing.swift`,
+`Managers/PlaybackQueueMirror.swift`.
+
 ## Tests
 
 The project has no test target. Logic that needs only Foundation lives in `Core/` and is
@@ -284,6 +310,6 @@ checked by plain Swift programs:
 sh Tests/run.sh
 ```
 
-It compiles `Core/EntitySearch.swift` and `Core/PlaylistFile/` with the checks in `Tests/`
-and prints one `PASS` line per program. Everything else was verified by hand on a Debug
-build.
+It compiles `Core/EntitySearch.swift`, `Core/PlaylistFile/` and `Core/Playback/DTSWave.swift`
+with the checks in `Tests/` and prints one `PASS` line per program. Everything else was verified
+by hand on a Debug build.

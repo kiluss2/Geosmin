@@ -18,3 +18,9 @@ swiftc -O -o "$out/PlaylistFileTests" \
     "$root"/Tests/Support/*.swift \
     "$root"/Tests/PlaylistFileTests/*.swift
 "$out/PlaylistFileTests"
+
+swiftc -O -o "$out/DTSWaveTests" \
+    "$root/Core/Playback/DTSWave.swift" \
+    "$root/Tests/Support/Harness.swift" \
+    "$root/Tests/DTSWaveTests/main.swift"
+"$out/DTSWaveTests"

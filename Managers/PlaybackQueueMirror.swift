@@ -36,7 +36,7 @@ extension PlaybackManager {
     }
 
     func mirrorEntries() -> [QueueEntry] {
-        mirror.map { QueueEntry(entryId: $0.entryId, url: $0.track.url) }
+        mirror.map { QueueEntry(entryId: $0.entryId, url: $0.track.url, codec: $0.track.codec) }
     }
 
     /// The track an entry plays, whether it is a queue member or a lookahead.
@@ -91,7 +91,7 @@ extension PlaybackManager {
         let entryId = AudioEntryId.fresh()
         injectedNext = InjectedNext(entryId: entryId, track: next.track, standsInFor: next.index)
         unmirroredTracks[entryId.id] = next.track
-        audioPlayer.insertNext(QueueEntry(entryId: entryId, url: next.track.url))
+        audioPlayer.insertNext(QueueEntry(entryId: entryId, url: next.track.url, codec: next.track.codec))
         Logger.info("Primed repeat lookahead: \(next.track.title)")
     }
 
@@ -301,7 +301,7 @@ extension PlaybackManager {
 
     /// Installs a one-entry queue for a track that isn't in `currentQueue` (a restored
     /// track before any queue exists).
-    func startOffQueueTrack(_ track: Track, url: URL, resumeAt: Double) {
+    func startOffQueueTrack(_ track: Track, url: URL, codec: String?, resumeAt: Double) {
         let entryId = AudioEntryId.fresh()
         mirror = []
         unmirroredTracks = [entryId.id: track]
@@ -309,7 +309,10 @@ extension PlaybackManager {
 
         adoptCurrentEntry(entryId, track: track, at: resumeAt)
         beginEngineSession(
-            [QueueEntry(entryId: entryId, url: url)], startingAt: 0, entryId: entryId, resumeAt: resumeAt
+            [QueueEntry(entryId: entryId, url: url, codec: codec)],
+            startingAt: 0,
+            entryId: entryId,
+            resumeAt: resumeAt
         )
         Logger.info("Started playback: \(track.title)")
     }
@@ -359,7 +362,7 @@ extension PlaybackManager {
         let clamped = min(max(index, 0), mirror.count)
         mirror.insert(MirroredEntry(entryId: entryId, track: track), at: clamped)
 
-        let entry = QueueEntry(entryId: entryId, url: track.url)
+        let entry = QueueEntry(entryId: entryId, url: track.url, codec: track.codec)
         // Resolve the destination through the entry that follows it, so an injected
         // lookahead between them doesn't skew the index.
         if let engineIndex = engineIndex(ofQueuePosition: clamped + 1) {

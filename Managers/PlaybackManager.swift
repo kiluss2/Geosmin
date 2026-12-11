@@ -579,7 +579,12 @@ class PlaybackManager: NSObject, ObservableObject {
         if let position = queueIndex ?? playlistManager.currentQueue.firstIndex(where: { $0.url == lightweightTrack.url }) {
             startQueue(at: position, resumeAt: resumeAt)
         } else {
-            startOffQueueTrack(lightweightTrack, url: fullTrack?.url ?? lightweightTrack.url, resumeAt: resumeAt)
+            startOffQueueTrack(
+                lightweightTrack,
+                url: fullTrack?.url ?? lightweightTrack.url,
+                codec: fullTrack?.codec ?? lightweightTrack.codec,
+                resumeAt: resumeAt
+            )
         }
         // adoptCurrentEntry kicks off an async fetch; we already have the record.
         if let fullTrack { currentFullTrack = fullTrack }

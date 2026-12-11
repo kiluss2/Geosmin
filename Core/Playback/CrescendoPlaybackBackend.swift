@@ -82,6 +82,11 @@ final class CrescendoPlaybackBackend: PlaybackBackend {
     private let player: CrescendoPlayer
     private var delegateBridge: CrescendoDelegateBridge?
 
+    /// Only used on the main thread, inside `onMain`.
+    private let dtsAliases = DTSWaveAliases(
+        directory: FileManager.default.temporaryDirectory.appendingPathComponent("DTSWaveAliases")
+    )
+
     // Effects state. Crescendo applies all effects as property sets, so there is
     // no graph to build; we keep the user-facing state here and push it down.
     private var eqEnabled = false
@@ -116,22 +121,36 @@ final class CrescendoPlaybackBackend: PlaybackBackend {
     // MARK: - Queue
 
     func setQueue(_ entries: [QueueEntry], startingAt index: Int, startPaused: Bool) {
-        let mapped = entries.map { CrescendoQueueEntry(url: $0.url, entryId: CrescendoEntryId(id: $0.entryId.id)) }
         onMain {
+            let mapped = entries.map {
+                CrescendoQueueEntry(
+                    url: dtsAliases.playbackURL(for: $0.url, codec: $0.codec),
+                    entryId: CrescendoEntryId(id: $0.entryId.id)
+                )
+            }
             player.setQueue(mapped, startingAt: index, startPaused: startPaused)
         }
     }
 
     func insert(_ entry: QueueEntry, at index: Int) {
-        onMain { player.insert(url: entry.url, entryId: CrescendoEntryId(id: entry.entryId.id), at: index) }
+        onMain {
+            let playbackURL = dtsAliases.playbackURL(for: entry.url, codec: entry.codec)
+            player.insert(url: playbackURL, entryId: CrescendoEntryId(id: entry.entryId.id), at: index)
+        }
     }
 
     func append(_ entry: QueueEntry) {
-        onMain { player.append(url: entry.url, entryId: CrescendoEntryId(id: entry.entryId.id)) }
+        onMain {
+            let playbackURL = dtsAliases.playbackURL(for: entry.url, codec: entry.codec)
+            player.append(url: playbackURL, entryId: CrescendoEntryId(id: entry.entryId.id))
+        }
     }
 
     func insertNext(_ entry: QueueEntry) {
-        onMain { player.insertNext(url: entry.url, entryId: CrescendoEntryId(id: entry.entryId.id)) }
+        onMain {
+            let playbackURL = dtsAliases.playbackURL(for: entry.url, codec: entry.codec)
+            player.insertNext(url: playbackURL, entryId: CrescendoEntryId(id: entry.entryId.id))
+        }
     }
 
     func move(from: Int, to: Int) {

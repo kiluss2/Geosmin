@@ -83,10 +83,13 @@ public struct AudioEntryId: Hashable {
 public struct QueueEntry {
     public let entryId: AudioEntryId
     public let url: URL
+    /// The codec the track's scan found.
+    public let codec: String?
 
-    public init(entryId: AudioEntryId, url: URL) {
+    public init(entryId: AudioEntryId, url: URL, codec: String?) {
         self.entryId = entryId
         self.url = url
+        self.codec = codec
     }
 }
 
