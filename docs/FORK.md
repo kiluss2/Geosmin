@@ -90,6 +90,8 @@ tab, as upstream does.
 - On a grid, cards that match by their own text come first. Cards brought in only by a
   matched track follow, each with a line naming the title or field that matched.
 - A new search closes an open detail page and scrolls the grid to the top.
+- A click outside a search field, or Esc, takes the focus out of it and keeps the text. ⌘F
+  always moves the focus into the toolbar search.
 
 Code: `Core/EntitySearch.swift` (matching and ordering, Foundation only),
 `Views/Home/EntityGridSearch.swift`, `Views/Home/HomeSidebarItem+Search.swift`,

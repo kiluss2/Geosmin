@@ -62,7 +62,7 @@ struct ContentView: View {
     @State private var immersiveToolbarWasVisible = true
     @State private var pendingLibraryFilter: LibraryFilterRequest?
     @State private var windowDelegate = WindowDelegate()
-    @State private var shouldFocusSearch = false
+    @State private var searchFocusRequest = 0
     @State private var showingExportPlaylistSheet = false
     @State private var wasInitialLibraryScan = false
 
@@ -151,7 +151,7 @@ struct ContentView: View {
         }
         .onAppear(perform: handleOnAppear)
         .contentViewNotificationHandlers(
-            shouldFocusSearch: $shouldFocusSearch,
+            searchFocusRequest: $searchFocusRequest,
             showingSettings: $showingSettings,
             selectedTab: $selectedTab,
             pendingLibraryFilter: $pendingLibraryFilter,
@@ -622,7 +622,7 @@ private extension ContentView {
                     text: $libraryManager.globalSearchText,
                     placeholder: String(localized: "Search"),
                     fontSize: 12,
-                    shouldFocus: shouldFocusSearch
+                    focusRequest: searchFocusRequest
                 )
                 .frame(width: 280)
                 .disabled(!libraryManager.hasLocalMusic)
@@ -657,7 +657,7 @@ private extension ContentView {
                 text: $libraryManager.globalSearchText,
                 placeholder: String(localized: "Search"),
                 fontSize: 12,
-                shouldFocus: shouldFocusSearch
+                focusRequest: searchFocusRequest
             )
             .frame(width: 280)
             .disabled(!libraryManager.hasLocalMusic)
@@ -674,7 +674,7 @@ private extension ContentView {
 
 extension View {
     func contentViewNotificationHandlers(
-        shouldFocusSearch: Binding<Bool>,
+        searchFocusRequest: Binding<Int>,
         showingSettings: Binding<Bool>,
         selectedTab: Binding<Sections>,
         pendingLibraryFilter: Binding<LibraryFilterRequest?>,
@@ -683,7 +683,7 @@ extension View {
     ) -> some View {
         self
             .onReceive(NotificationCenter.default.publisher(for: .focusSearchField)) { _ in
-                shouldFocusSearch.wrappedValue.toggle()
+                searchFocusRequest.wrappedValue += 1
             }
             .onReceive(NotificationCenter.default.publisher(for: .goToLibraryFilter)) { notification in
                 if let filterType = notification.userInfo?["filterType"] as? LibraryFilterType,

@@ -5,22 +5,23 @@ struct SearchInputField: NSViewRepresentable {
     @Binding var text: String
     var placeholder: String
     var fontSize: CGFloat
-    var shouldFocus: Bool = false
+    /// Each change of this number moves the focus into the field.
+    var focusRequest = 0
     
     init(
         text: Binding<String>,
         placeholder: String = "Search...",
         fontSize: CGFloat = 12,
-        shouldFocus: Bool = false
+        focusRequest: Int = 0
     ) {
         self._text = text
         self.placeholder = placeholder
         self.fontSize = fontSize
-        self.shouldFocus = shouldFocus
+        self.focusRequest = focusRequest
     }
     
     func makeNSView(context: Context) -> NSSearchField {
-        let searchField = NSSearchField()
+        let searchField = ClickAwaySearchField()
         searchField.placeholderString = placeholder
         searchField.delegate = context.coordinator
         searchField.bezelStyle = .roundedBezel
@@ -37,19 +38,11 @@ struct SearchInputField: NSViewRepresentable {
         nsView.stringValue = text
         nsView.placeholderString = placeholder
         
-        if shouldFocus != context.coordinator.lastFocusState {
-            context.coordinator.lastFocusState = shouldFocus
-            if shouldFocus {
-                DispatchQueue.main.async {
-                    nsView.window?.makeFirstResponder(nsView)
-                }
+        if focusRequest != context.coordinator.lastFocusRequest {
+            context.coordinator.lastFocusRequest = focusRequest
+            DispatchQueue.main.async {
+                nsView.window?.makeFirstResponder(nsView)
             }
-        }
-        
-        // Handle focus resignation
-        if context.coordinator.shouldResignFirstResponder {
-            nsView.window?.makeFirstResponder(nil)
-            context.coordinator.shouldResignFirstResponder = false
         }
     }
     
@@ -59,11 +52,11 @@ struct SearchInputField: NSViewRepresentable {
     
     class Coordinator: NSObject, NSSearchFieldDelegate {
         var parent: SearchInputField
-        var shouldResignFirstResponder = false
-        var lastFocusState = false
+        var lastFocusRequest: Int
         
         init(_ parent: SearchInputField) {
             self.parent = parent
+            self.lastFocusRequest = parent.focusRequest
         }
         
         func controlTextDidChange(_ obj: Notification) {
@@ -75,11 +68,41 @@ struct SearchInputField: NSViewRepresentable {
         func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
             // Handle Escape key to clear focus
             if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
-                shouldResignFirstResponder = true
+                control.window?.makeFirstResponder(nil)
                 return true
             }
             return false
         }
+    }
+}
+
+/// A search field that gives up the focus when a click lands outside it. AppKit only moves
+/// the focus when the clicked view takes it, and most of the app's SwiftUI views don't.
+private final class ClickAwaySearchField: NSSearchField {
+    private var clickMonitor: Any?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = window == nil ? nil : NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] event in
+            self?.endEditing(ifClickedAwayBy: event)
+            return event
+        }
+    }
+
+    private func endEditing(ifClickedAwayBy event: NSEvent) {
+        guard currentEditor() != nil, let clickedWindow = event.window else { return }
+
+        if clickedWindow === window {
+            guard !bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        } else {
+            // In full screen the toolbar is a window of its own, so a click in the content
+            // comes from another window. Popovers and panels never count.
+            guard clickedWindow.canBecomeMain else { return }
+        }
+        window?.makeFirstResponder(nil)
     }
 }
 
