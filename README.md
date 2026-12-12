@@ -130,13 +130,22 @@ Geosmin imports and plays the 46 file extensions below. The equivalent in-app li
 
 ###  Requirements
 
-- macOS 15 or later (Apple Silicon or Intel). The Liquid Glass look needs macOS 26 or later.
+- macOS 15 or later on a Mac with Apple Silicon (no Intel build: the bundled CrescendoKit
+  library ships for Apple Silicon only). The Liquid Glass look needs macOS 26 or later.
 - Xcode 26 or later to build it.
 
 ### ⚙️ Installation
 
-Geosmin has no prebuilt releases; build it from source. The Petrichor `.dmg` and Homebrew
-cask install upstream Petrichor, not this fork.
+The Petrichor `.dmg` and Homebrew cask install upstream Petrichor, not this fork. Quit
+Petrichor before installing Geosmin: it is the same app to macOS and replaces it.
+
+**Prebuilt:** download the `.dmg` from the latest
+[release](https://github.com/kiluss2/Geosmin/releases/latest), open it and drag Geosmin to
+Applications. The app is ad-hoc signed, not notarized, so on first launch macOS says it cannot
+verify it: click **Done**, open **System Settings > Privacy & Security**, click **Open Anyway**
+next to Geosmin, and confirm.
+
+**From source:**
 
 ```sh
 git clone https://github.com/kiluss2/Geosmin.git
@@ -146,9 +155,8 @@ xcodebuild -project Petrichor.xcodeproj -scheme Petrichor -configuration Release
   -derivedDataPath build build
 ```
 
-Then move `build/Build/Products/Release/Geosmin.app` to Applications (quit Petrichor first, it
-is the same app to macOS). On first launch, right-click the app > **Open**, since an ad-hoc
-signed build is not notarized.
+Then move `build/Build/Products/Release/Geosmin.app` to Applications. A build made on your own
+Mac opens without the warning above.
 
 `CURRENT_PROJECT_VERSION=9999` matters: the built-in updater still reads upstream Petrichor's
 update feed, and a high build number keeps it from offering to replace Geosmin with Petrichor.
@@ -160,7 +168,8 @@ well; the features this fork adds are explained in [docs/FORK.md](docs/FORK.md).
 
 ### 🔒 Privacy & Data Access
 
-- The app is sandboxed. A build from source is ad-hoc signed, not notarized.
+- The app is sandboxed. Both the prebuilt release and a build from source are ad-hoc signed,
+  not notarized.
 - It has two permissions on macOS as follows;
   - **Read-write access**
     - To read user-selected files and folders. Write access is used for exporting M3U
