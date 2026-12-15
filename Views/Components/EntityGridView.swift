@@ -13,16 +13,18 @@ struct EntityGridView<T: Entity>: View {
     let contextMenuItems: (T) -> [ContextMenuItem]
 
     @EnvironmentObject private var playlistManager: PlaylistManager
+    @Environment(\.isEnabled)
+    private var isEnabled
     @State private var hoveredEntityID: UUID?
     @State private var scrollPosition = ScrollPosition()
 
-    /// Captioned cards are a line taller, so a row mixing both kinds lines up at the artwork.
+    /// Cards with a caption, or without a year, differ in height; a row lines up at the artwork.
     private var columns: [GridItem] {
         [
             GridItem(
                 .adaptive(minimum: ViewDefaults.gridArtworkSize, maximum: ViewDefaults.gridArtworkSize + 40),
                 spacing: 16,
-                alignment: captions.isEmpty ? .center : .top
+                alignment: .top
             )
         ]
     }
@@ -56,6 +58,10 @@ struct EntityGridView<T: Entity>: View {
             .padding(.vertical, 6)
         }
         .scrollPosition($scrollPosition)
+        .onChange(of: isEnabled) {
+            // A disabled grid gets no hover-out for the card under the pointer.
+            hoveredEntityID = nil
+        }
         .onChange(of: scrollResetID) {
             scrollPosition.scrollTo(edge: .top)
         }

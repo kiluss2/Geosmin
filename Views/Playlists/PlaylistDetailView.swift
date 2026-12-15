@@ -11,6 +11,7 @@ struct PlaylistDetailView: View {
 
     @EnvironmentObject var playlistManager: PlaylistManager
     @ObservedObject private var radioManager = InternetRadioManager.shared
+    @ObservedObject private var sortManager = PlaylistSortManager.shared
     @State private var gradientColors: [Color] = []
     @State private var gradientTask: Task<Void, Never>?
     @State private var artworkData: Data?
@@ -30,6 +31,12 @@ struct PlaylistDetailView: View {
     @State private var playlistSortOrder = [TrackSortField.dateAdded.getComparator(ascending: true)]
 
     @State private var stations: [RadioStation] = []
+
+    /// Addresses the header's Play and Shuffle to this page's list.
+    @State private var playbackTargetID = UUID()
+
+    /// Favorites changed while this page is open; the playlist's loaded tracks keep the old value.
+    @State private var favoriteChanges: [Int64: Bool] = [:]
 
     private var isStationCollection: Bool { playlist?.type == .stations }
 
@@ -90,6 +97,10 @@ struct PlaylistDetailView: View {
                 guard isStationCollection else { return }
                 loadPlaylistTracksIfNeeded()
             }
+            .onReceive(
+                NotificationCenter.default.publisher(for: .trackFavoriteStatusChanged),
+                perform: noteFavoriteChange
+            )
             .onChange(of: playlist.dateModified) {
                 // Fired after an edit (e.g. smart-playlist rules changed) that cleared tracks.
                 loadPlaylistTracksIfNeeded()
@@ -157,6 +168,8 @@ struct PlaylistDetailView: View {
                     if isStationCollection {
                         StationOptionsDropdown()
                     } else {
+                        PlaylistViewTypeMenu(viewType: $sortManager[viewTypeFor: playlistID])
+
                         TrackTableOptionsDropdown(
                             sortOrder: $playlistSortOrder,
                             tableRowSize: $trackTableRowSize,
@@ -303,25 +316,25 @@ struct PlaylistDetailView: View {
             } else if let playlist, !playlist.tracks.isEmpty, shownTracks(of: playlist).isEmpty {
                 ContentUnavailableView.search
             } else if let playlist, !playlist.tracks.isEmpty {
-                TrackView(
-                    tracks: shownTracks(of: playlist),
-                    playlistID: playlistID,
-                    entityID: nil,
-                    sortOrder: $playlistSortOrder,
-                    onPlayTrack: { track in
-                        if let index = playlist.tracks.firstIndex(of: track) {
-                            playlistManager.playTrackFromPlaylist(playlist, at: index)
-                        }
-                    },
-                    contextMenuItems: { track, _ in
-                        TrackContextMenu.createMenuItems(
-                            for: track,
-                            playlistManager: playlistManager,
-                            currentContext: .playlist(playlist)
-                        )
-                    }
-                )
-                .id(playlistID)
+                let viewType = sortManager[viewTypeFor: playlistID]
+                if viewType == .albums {
+                    PlaylistAlbumsView(
+                        playlist: playlist,
+                        tracks: shownTracks(of: playlist),
+                        playbackTargetID: playbackTargetID,
+                        sortOrder: $playlistSortOrder
+                    )
+                    .id(playlistID)
+                } else {
+                    PlaylistTrackList(
+                        playlist: playlist,
+                        tracks: shownTracks(of: playlist),
+                        playbackTargetID: playbackTargetID,
+                        grouping: viewType == .groupedByAlbum ? .playlistAlbum : .none,
+                        sortOrder: $playlistSortOrder
+                    )
+                    .id(playlistID)
+                }
             } else {
                 emptyPlaylistView
             }
@@ -329,10 +342,26 @@ struct PlaylistDetailView: View {
     }
 
     private func shownTracks(of playlist: Playlist) -> [Track] {
-        guard let onlyTrackIDs else { return playlist.tracks }
-        return playlist.tracks.filter { track in
+        let tracks = withFavoriteChanges(playlist.tracks)
+        guard let onlyTrackIDs else { return tracks }
+        return tracks.filter { track in
             track.trackId.map(onlyTrackIDs.contains) ?? false
         }
+    }
+
+    private func withFavoriteChanges(_ tracks: [Track]) -> [Track] {
+        guard !favoriteChanges.isEmpty else { return tracks }
+        return tracks.map { track in
+            guard let trackId = track.trackId, let isFavorite = favoriteChanges[trackId] else { return track }
+            var changed = track
+            changed.isFavorite = isFavorite
+            return changed
+        }
+    }
+
+    private func noteFavoriteChange(_ notification: Notification) {
+        guard let track = notification.userInfo?["track"] as? Track, let trackId = track.trackId else { return }
+        favoriteChanges[trackId] = track.isFavorite
     }
 
     // MARK: - Empty Playlist View
@@ -530,7 +559,7 @@ struct PlaylistDetailView: View {
         NotificationCenter.default.post(
             name: .playPlaylistTracks,
             object: nil,
-            userInfo: ["playlistID": playlist.id, "shuffle": shuffle]
+            userInfo: ["targetID": playbackTargetID, "shuffle": shuffle]
         )
     }
     

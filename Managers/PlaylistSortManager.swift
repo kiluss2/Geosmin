@@ -1,12 +1,12 @@
 //
 // PlaylistSortManager class
 //
-// This class handles playlist sorting.
+// This class handles playlist sorting and how each playlist lists its songs.
 //
 
 import SwiftUI
 
-/// Manages playlist-specific sorting preferences
+/// Manages playlist-specific sorting and view preferences
 class PlaylistSortManager: ObservableObject {
     static let shared = PlaylistSortManager()
 
@@ -17,6 +17,9 @@ class PlaylistSortManager: ObservableObject {
     @AppStorage("playlistSortAscending")
     private var sortAscendingData = Data()
 
+    @AppStorage("playlistViewTypes")
+    private var viewTypesData = Data()
+
     private var sortFields: [UUID: String] = [:] {
         didSet { savePreferences() }
     }
@@ -24,6 +27,8 @@ class PlaylistSortManager: ObservableObject {
     private var sortAscending: [UUID: Bool] = [:] {
         didSet { savePreferences() }
     }
+
+    private var viewTypes: [UUID: PlaylistViewType] = [:]
 
     init() {
         migrateFromLegacyKey()
@@ -58,6 +63,16 @@ class PlaylistSortManager: ObservableObject {
         objectWillChange.send()
     }
 
+    /// How the playlist lists its songs; a subscript so views can bind to it.
+    subscript(viewTypeFor playlistID: UUID) -> PlaylistViewType {
+        get { viewTypes[playlistID] ?? .songs }
+        set {
+            objectWillChange.send()
+            viewTypes[playlistID] = newValue
+            saveViewTypes()
+        }
+    }
+
     // MARK: - Migration
 
     /// Migrate from the old "playlistSortCriteria" key to "playlistSortFields".
@@ -90,6 +105,23 @@ class PlaylistSortManager: ObservableObject {
                     result[uuid] = pair.value
                 }
             }
+        }
+
+        if let decoded = try? JSONDecoder().decode([String: String].self, from: viewTypesData) {
+            viewTypes = decoded.reduce(into: [:]) { result, pair in
+                if let uuid = UUID(uuidString: pair.key) {
+                    result[uuid] = PlaylistViewType(rawValue: pair.value)
+                }
+            }
+        }
+    }
+
+    private func saveViewTypes() {
+        let viewTypesDict = viewTypes.reduce(into: [String: String]()) { result, pair in
+            result[pair.key.uuidString] = pair.value.rawValue
+        }
+        if let encoded = try? JSONEncoder().encode(viewTypesDict) {
+            viewTypesData = encoded
         }
     }
 

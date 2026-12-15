@@ -24,6 +24,16 @@ extension PlaylistManager {
         beginPlayback(of: playlist.tracks[index], in: playlist.tracks)
     }
 
+    /// Plays `tracks`, the playlist's tracks in the order its page shows them, from the first.
+    func playTracks(_ tracks: [Track], of playlist: Playlist, shuffled: Bool) {
+        isShuffleEnabled = shuffled
+        let ordered = shuffled ? tracks.shuffled() : tracks
+        guard let first = ordered.first else { return }
+        playTrack(first, fromTracks: ordered)
+        currentPlaylist = playlist
+        currentQueueSource = .playlist
+    }
+
     func playTrackFromFolder(_ track: Track, folderTracks: [Track]) {
         currentQueueSource = .folder
         currentPlaylist = nil

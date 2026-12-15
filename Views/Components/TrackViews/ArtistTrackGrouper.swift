@@ -86,6 +86,19 @@ enum ArtistTrackGrouper {
         }
     }
 
+    /// - Parameter playlistTracks: already sorted by `sortField`.
+    static func sections(playlistTracks: [Track], sortedBy sortField: TrackSortField) -> [ArtistTrackSection] {
+        PlaylistAlbum.albums(in: playlistTracks, sortedBy: sortField).map { album in
+            ArtistTrackSection(
+                id: String(describing: album.key),
+                albumName: album.entity.displayName,
+                albumTracks: album.tracks,
+                discNumber: nil,
+                tracks: album.tracks
+            )
+        }
+    }
+
     private static func albumGroupID(for track: Track) -> AlbumGroupID {
         if let albumId = track.albumId {
             return .database(albumId)

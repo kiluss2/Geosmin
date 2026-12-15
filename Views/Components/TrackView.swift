@@ -4,6 +4,8 @@ enum TrackGrouping {
     case none
     case disc
     case albumAndDisc
+    /// A playlist's albums, each holding only the tracks in the playlist.
+    case playlistAlbum
 }
 
 enum ArtistAlbumGroupSortField: String, CaseIterable {

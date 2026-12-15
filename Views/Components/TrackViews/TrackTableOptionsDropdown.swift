@@ -325,6 +325,7 @@ struct TrackTableOptionsDropdown: View {
 
         if let playlistID = playlistID {
             PlaylistSortManager.shared.setSortField(field, for: playlistID)
+            PlaylistSortManager.shared.setSortAscending(isAscending, for: playlistID)
         }
 
         let newComparator = field.getComparator(ascending: isAscending)
@@ -356,6 +357,7 @@ struct TrackTableOptionsDropdown: View {
         let userDefaultsKey = playlistID != nil ? "playlistTableSortOrder" : "trackTableSortOrder"
 
         if let playlistID = playlistID {
+            PlaylistSortManager.shared.setSortField(currentSortField, for: playlistID)
             PlaylistSortManager.shared.setSortAscending(ascending, for: playlistID)
         }
 

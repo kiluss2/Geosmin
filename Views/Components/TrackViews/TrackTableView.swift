@@ -153,6 +153,9 @@ struct TrackTableView: View {
             .onChange(of: playbackManager.currentTrack) {
                 updatePlayingRowID()
             }
+            .onChange(of: grouping) {
+                rebuildArtistTrackSections()
+            }
             .onChange(of: fallbackSortOrder) {
                 rebuildArtistTrackSections()
             }
@@ -352,7 +355,7 @@ struct TrackTableView: View {
                 .defaultVisibility(.visible)
             }
         } rows: {
-            if effectiveGrouping == .albumAndDisc {
+            if showsAlbumSections {
                 ForEach(artistTrackSections) { section in
                     Section {
                         ForEach(section.tracks) { track in
@@ -451,10 +454,14 @@ struct TrackTableView: View {
     }
 
     private var displayedTracks: [Track] {
-        if effectiveGrouping == .albumAndDisc {
+        if showsAlbumSections {
             return artistTrackSections.flatMap(\.tracks)
         }
         return showsDiscGroups ? discGroups.flatMap(\.tracks) : sortedTracks
+    }
+
+    private var showsAlbumSections: Bool {
+        effectiveGrouping == .albumAndDisc || effectiveGrouping == .playlistAlbum
     }
 
     private var effectiveGrouping: TrackGrouping {
@@ -510,7 +517,7 @@ struct TrackTableView: View {
         let generation = sortGeneration
 
         if isCustomSort {
-            sortedTracks = tracks
+            showSortedTracks(tracks)
             return
         }
 
@@ -520,9 +527,17 @@ struct TrackTableView: View {
             let sorted = initialTracks.sorted(using: newSortOrder)
             await MainActor.run {
                 guard generation == self.sortGeneration else { return }
-                self.sortedTracks = sorted
+                self.showSortedTracks(sorted)
             }
         }
+    }
+
+    /// Two sort fields can list the tracks in the same order and still group them differently,
+    /// and then `sortedTracks` doesn't change.
+    private func showSortedTracks(_ tracks: [Track]) {
+        let isSameOrder = tracks == sortedTracks
+        sortedTracks = tracks
+        if isSameOrder { rebuildArtistTrackSections() }
     }
 
     private func saveSortOrderToUserDefaults(_ sortOrder: [KeyPathComparator<Track>], key: String = "trackTableSortOrder") {
@@ -562,40 +577,39 @@ struct TrackTableView: View {
     }
     
     private func handlePlayPlaylistNotification(_ notification: Notification) {
-        guard let notificationPlaylistID = notification.userInfo?["playlistID"] as? UUID,
-              notificationPlaylistID == playlistID,
+        // By page, not by playlist: Home and the Playlists tab can both hold a page of it.
+        guard let targetID = notification.userInfo?["targetID"] as? UUID,
+              targetID == playbackTargetID,
               !sortedTracks.isEmpty,
               let playlist = playlistManager.playlists.first(where: { $0.id == playlistID }) else { return }
         
-        let shuffle = notification.userInfo?["shuffle"] as? Bool ?? false
-        playlistManager.isShuffleEnabled = shuffle
-        
-        var tracksForPlayback = sortedTracks
-        if shuffle {
-            tracksForPlayback.shuffle()
-        }
-        
-        if let firstTrack = tracksForPlayback.first {
-            playlistManager.playTrack(firstTrack, fromTracks: tracksForPlayback)
-            playlistManager.currentPlaylist = playlist
-            playlistManager.currentQueueSource = .playlist
-        }
+        // Album sections are built just after the rows; until then there is only the flat list.
+        let listed = displayedTracks
+        playlistManager.playTracks(
+            listed.isEmpty ? sortedTracks : listed,
+            of: playlist,
+            shuffled: notification.userInfo?["shuffle"] as? Bool ?? false
+        )
     }
 
     private func handleSortChangedNotification(_ notification: Notification) {
         guard usesGlobalSortOrder || playlistID != nil else { return }
+
+        // Back from custom to the order `sortOrder` already holds: it won't change, so sort here.
+        let leavesCustomSort = isCustomSort && notification.userInfo?["isCustomSort"] as? Bool == false
 
         // Handle custom sort flag from dropdown
         if let customSort = notification.userInfo?["isCustomSort"] as? Bool {
             isCustomSort = customSort
             if customSort {
                 sortGeneration += 1
-                sortedTracks = tracks
+                showSortedTracks(tracks)
                 return
             }
         }
 
         if let newSortOrder = notification.userInfo?["sortOrder"] as? [KeyPathComparator<Track>] {
+            if leavesCustomSort && newSortOrder == sortOrder { performBackgroundSort(with: newSortOrder) }
             sortOrder = newSortOrder
 
             if let userDefaultsKey = notification.userInfo?["userDefaultsKey"] as? String {
@@ -641,6 +655,12 @@ private extension TrackTableView {
     func rebuildArtistTrackSections() {
         artistGroupingGeneration += 1
         let generation = artistGroupingGeneration
+
+        if grouping == .playlistAlbum {
+            let sortField = isCustomSort ? .custom : TrackSortField.detect(from: sortOrder)
+            artistTrackSections = ArtistTrackGrouper.sections(playlistTracks: sortedTracks, sortedBy: sortField)
+            return
+        }
 
         guard grouping == .albumAndDisc else {
             artistTrackSections = []
@@ -705,6 +725,10 @@ private extension TrackTableView {
     }
 
     func playAlbum(_ albumTracks: [Track]) {
+        if let playlist = playlistManager.playlists.first(where: { $0.id == playlistID }) {
+            playlistManager.playTracks(albumTracks, of: playlist, shuffled: false)
+            return
+        }
         guard let firstTrack = albumTracks.first else { return }
         playlistManager.isShuffleEnabled = false
         playlistManager.currentQueueSource = queueSource

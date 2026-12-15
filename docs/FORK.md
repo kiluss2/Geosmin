@@ -25,6 +25,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 12 | [Geosmin icon and accent color](#12-geosmin-icon-and-accent-color) | 2026-12-09 | `ffd7a34` `24bc00b` |
 | 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | `24bc00b` |
 | 14 | [DTS inside WAV files](#14-dts-inside-wav-files) | 2026-12-11 | `619dad5` |
+| 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -303,6 +304,38 @@ Code: `Core/Playback/DTSWave.swift`, `Core/Playback/CrescendoPlaybackBackend.swi
 `Core/Metadata/CrescendoMetadataReader.swift`, `Models/Core/AudioFormatDescribing.swift`,
 `Managers/PlaybackQueueMirror.swift`.
 
+## 15. View a playlist by album
+
+The button left of the sort menu in a playlist's header chooses how the playlist is shown:
+
+- **Songs**: the plain list.
+- **Grouped by Album**: the same list divided by album, each with a play button.
+- **Albums**: a grid of album covers. A card counts, plays and opens only the tracks the
+  playlist holds, not the whole album. **Albums** above an opened album leads back to the grid,
+  at the place it was left.
+
+Each playlist remembers its own choice. Smart playlists have it too; station collections don't.
+Only the view changes: the playlist and its file keep their order.
+
+The sort menu orders the albums in both views:
+
+| Sorted by | Albums | Tracks within an album |
+|---|---|---|
+| Custom | where their first track stands in the playlist | playlist order |
+| Album, Artist, Genre, Year, Date added | by that field | disc and track number |
+| Track number | A to Z | disc, then track number |
+| Anything else | A to Z | by that field |
+
+Ascending / Descending turns the part that is sorted by the field. The header's Play plays what
+is shown, in that order: the whole playlist album by album, or only the opened album.
+
+Code: `Core/PlaylistAlbums.swift` (grouping and order, Foundation only),
+`Models/Core/PlaylistAlbum.swift`, `PlaylistAlbumKey.swift`, `Models/Enums/PlaylistViewType.swift`,
+`Views/Playlists/PlaylistViewTypeMenu.swift`, `PlaylistAlbumsView.swift`,
+`PlaylistAlbumGridView.swift`, `PlaylistTrackList.swift`, `PlaylistDetailView.swift`,
+`Views/Components/TrackViews/TrackTableView.swift`, `Managers/PlaylistSortManager.swift` (the
+remembered choice).
+
 ## Tests
 
 The project has no test target. Logic that needs only Foundation lives in `Core/` and is
@@ -312,6 +345,6 @@ checked by plain Swift programs:
 sh Tests/run.sh
 ```
 
-It compiles `Core/EntitySearch.swift`, `Core/PlaylistFile/` and `Core/Playback/DTSWave.swift`
-with the checks in `Tests/` and prints one `PASS` line per program. Everything else was verified
+It compiles `Core/EntitySearch.swift`, `Core/PlaylistAlbums.swift`, `Core/PlaylistFile/` and
+`Core/Playback/DTSWave.swift` with the checks in `Tests/` and prints one `PASS` line per program. Everything else was verified
 by hand on a Debug build.
