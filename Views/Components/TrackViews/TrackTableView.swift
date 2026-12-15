@@ -105,12 +105,13 @@ struct TrackTableView: View {
                     performBackgroundSort(with: newValue)
 
                     if usesGlobalSortOrder {
-                        saveSortOrderToUserDefaults(newValue, key: "trackTableSortOrder")
+                        if playlistID == nil {
+                            saveSortOrderToUserDefaults(newValue, key: "trackTableSortOrder")
+                        }
 
-                        NotificationCenter.default.post(
-                            name: .trackTableSortChanged,
-                            object: nil,
-                            userInfo: ["sortOrder": newValue, "fromTable": true]
+                        TrackSortChange.post(
+                            ["sortOrder": newValue, "isCustomSort": false, "fromTable": true],
+                            for: playlistID
                         )
                     }
                 }
@@ -593,7 +594,8 @@ struct TrackTableView: View {
     }
 
     private func handleSortChangedNotification(_ notification: Notification) {
-        guard usesGlobalSortOrder || playlistID != nil else { return }
+        guard usesGlobalSortOrder || playlistID != nil,
+              TrackSortChange.isMeant(notification, for: playlistID) else { return }
 
         // Back from custom to the order `sortOrder` already holds: it won't change, so sort here.
         let leavesCustomSort = isCustomSort && notification.userInfo?["isCustomSort"] as? Bool == false
@@ -612,11 +614,8 @@ struct TrackTableView: View {
             if leavesCustomSort && newSortOrder == sortOrder { performBackgroundSort(with: newSortOrder) }
             sortOrder = newSortOrder
 
-            if let userDefaultsKey = notification.userInfo?["userDefaultsKey"] as? String {
-                saveSortOrderToUserDefaults(newSortOrder, key: userDefaultsKey)
-            } else {
-                saveSortOrderToUserDefaults(newSortOrder)
-            }
+            // That key is the library-wide sort; a playlist's is saved by `PlaylistSortManager`.
+            if playlistID == nil { saveSortOrderToUserDefaults(newSortOrder) }
         }
     }
 

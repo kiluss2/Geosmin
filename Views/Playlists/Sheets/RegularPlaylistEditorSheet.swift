@@ -576,11 +576,7 @@ extension RegularPlaylistEditorSheet {
             await playlistManager.applyPlaylistTrackOrder(playlistID: playlistID, orderedTrackIds: orderedTrackIds)
             await MainActor.run {
                 PlaylistSortManager.shared.setSortField(.custom, for: playlistID)
-                NotificationCenter.default.post(
-                    name: .trackTableSortChanged,
-                    object: nil,
-                    userInfo: ["isCustomSort": true]
-                )
+                TrackSortChange.post(["isCustomSort": true], for: playlistID)
             }
         }
 

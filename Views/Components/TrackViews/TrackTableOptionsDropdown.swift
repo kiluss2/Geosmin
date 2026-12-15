@@ -287,7 +287,8 @@ struct TrackTableOptionsDropdown: View {
             syncCustomSortState()
         }
         .onReceive(NotificationCenter.default.publisher(for: .trackTableSortChanged)) { notification in
-            guard usesGlobalSortOrder || playlistID != nil else { return }
+            guard usesGlobalSortOrder || playlistID != nil,
+                  TrackSortChange.isMeant(notification, for: playlistID) else { return }
 
             if notification.userInfo?["fromTable"] as? Bool == true,
                let newSortOrder = notification.userInfo?["sortOrder"] as? [KeyPathComparator<Track>] {
@@ -333,17 +334,8 @@ struct TrackTableOptionsDropdown: View {
             sortOrder = [newComparator]
             return
         }
-        let userDefaultsKey = playlistID != nil ? "playlistTableSortOrder" : "trackTableSortOrder"
 
-        NotificationCenter.default.post(
-            name: .trackTableSortChanged,
-            object: nil,
-            userInfo: [
-                "sortOrder": [newComparator],
-                "userDefaultsKey": userDefaultsKey,
-                "isCustomSort": isCustom
-            ]
-        )
+        TrackSortChange.post(["sortOrder": [newComparator], "isCustomSort": isCustom], for: playlistID)
     }
 
     private func setSortAscending(_ ascending: Bool) {
@@ -354,22 +346,12 @@ struct TrackTableOptionsDropdown: View {
             return
         }
 
-        let userDefaultsKey = playlistID != nil ? "playlistTableSortOrder" : "trackTableSortOrder"
-
         if let playlistID = playlistID {
             PlaylistSortManager.shared.setSortField(currentSortField, for: playlistID)
             PlaylistSortManager.shared.setSortAscending(ascending, for: playlistID)
         }
 
-        NotificationCenter.default.post(
-            name: .trackTableSortChanged,
-            object: nil,
-            userInfo: [
-                "sortOrder": [newComparator],
-                "userDefaultsKey": userDefaultsKey,
-                "isCustomSort": false
-            ]
-        )
+        TrackSortChange.post(["sortOrder": [newComparator], "isCustomSort": false], for: playlistID)
     }
 
     private func setRowSize(_ size: TableRowSize) {

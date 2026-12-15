@@ -91,6 +91,10 @@ class PlaylistSortManager: ObservableObject {
     // MARK: - Persistence
 
     private func loadPreferences() {
+        // Read before any assignment: setting `sortFields` saves both, and `sortAscending` is
+        // still empty then.
+        let storedAscending = sortAscendingData
+
         if let decoded = try? JSONDecoder().decode([String: String].self, from: sortFieldsData) {
             sortFields = decoded.reduce(into: [:]) { result, pair in
                 if let uuid = UUID(uuidString: pair.key) {
@@ -99,7 +103,7 @@ class PlaylistSortManager: ObservableObject {
             }
         }
 
-        if let decoded = try? JSONDecoder().decode([String: Bool].self, from: sortAscendingData) {
+        if let decoded = try? JSONDecoder().decode([String: Bool].self, from: storedAscending) {
             sortAscending = decoded.reduce(into: [:]) { result, pair in
                 if let uuid = UUID(uuidString: pair.key) {
                     result[uuid] = pair.value

@@ -326,6 +326,9 @@ The sort menu orders the albums in both views:
 | Track number | A to Z | disc, then track number |
 | Anything else | A to Z | by that field |
 
+A sort chosen in a playlist stays with that playlist: it changes neither another playlist that
+is open in a hidden tab nor the library's track list, and its direction survives a relaunch.
+
 Ascending / Descending turns the part that is sorted by the field. The header's Play plays what
 is shown, in that order: the whole playlist album by album, or only the opened album.
 
@@ -334,7 +337,7 @@ Code: `Core/PlaylistAlbums.swift` (grouping and order, Foundation only),
 `Views/Playlists/PlaylistViewTypeMenu.swift`, `PlaylistAlbumsView.swift`,
 `PlaylistAlbumGridView.swift`, `PlaylistTrackList.swift`, `PlaylistDetailView.swift`,
 `Views/Components/TrackViews/TrackTableView.swift`, `Managers/PlaylistSortManager.swift` (the
-remembered choice).
+remembered choices), `Utilities/TrackSortChange.swift` (which list a sort change is for).
 
 ## Tests
 

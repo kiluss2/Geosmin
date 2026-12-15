@@ -5,6 +5,9 @@ import SwiftUI
 struct PlaylistAlbumGridView: View {
     let playlist: Playlist
     let tracks: [Track]
+    /// Compared by SwiftUI in place of `tracks`, which are equal by identity alone: without it a
+    /// changed favorite would not reach this view.
+    let favoriteChanges: [Int64: Bool]
     let playbackTargetID: UUID
     let sortField: TrackSortField
     let sortOrder: [KeyPathComparator<Track>]
@@ -19,8 +22,7 @@ struct PlaylistAlbumGridView: View {
 
     private struct Content: Equatable {
         let tracks: [Track]
-        /// Tracks are equal by identity alone, so a changed favorite has to be compared too.
-        let favorites: [Bool]
+        let favoriteChanges: [Int64: Bool]
         let sortField: TrackSortField
         let sortOrder: [KeyPathComparator<Track>]
     }
@@ -38,7 +40,7 @@ struct PlaylistAlbumGridView: View {
     }
 
     private var content: Content {
-        Content(tracks: tracks, favorites: tracks.map(\.isFavorite), sortField: sortField, sortOrder: sortOrder)
+        Content(tracks: tracks, favoriteChanges: favoriteChanges, sortField: sortField, sortOrder: sortOrder)
     }
 
     private func loadAlbums() async {

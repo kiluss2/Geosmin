@@ -321,6 +321,7 @@ struct PlaylistDetailView: View {
                     PlaylistAlbumsView(
                         playlist: playlist,
                         tracks: shownTracks(of: playlist),
+                        favoriteChanges: favoriteChanges,
                         playbackTargetID: playbackTargetID,
                         sortOrder: $playlistSortOrder
                     )
@@ -488,11 +489,7 @@ struct PlaylistDetailView: View {
         if sortManager.hasSortPreference(for: playlistID) {
             let field = sortManager.getSortField(for: playlistID)
             if field == .custom {
-                NotificationCenter.default.post(
-                    name: .trackTableSortChanged,
-                    object: nil,
-                    userInfo: ["isCustomSort": true]
-                )
+                TrackSortChange.post(["isCustomSort": true], for: playlistID)
             } else {
                 let ascending = sortManager.getSortAscending(for: playlistID)
                 playlistSortOrder = [field.getComparator(ascending: ascending)]
@@ -522,11 +519,7 @@ struct PlaylistDetailView: View {
             } else {
                 // Smart criteria sort (e.g. playCount, lastPlayedDate) has no table column,
                 // so tracks arrive pre-sorted from DB and we preserve that order.
-                NotificationCenter.default.post(
-                    name: .trackTableSortChanged,
-                    object: nil,
-                    userInfo: ["isCustomSort": true]
-                )
+                TrackSortChange.post(["isCustomSort": true], for: playlistID)
             }
         } else {
             playlistSortOrder = [TrackSortField.dateAdded.getComparator(ascending: true)]

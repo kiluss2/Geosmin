@@ -5,6 +5,9 @@ import SwiftUI
 struct PlaylistAlbumsView: View {
     let playlist: Playlist
     let tracks: [Track]
+    /// Compared by SwiftUI in place of `tracks`, which are equal by identity alone: without it a
+    /// changed favorite would not reach this view.
+    let favoriteChanges: [Int64: Bool]
     let playbackTargetID: UUID
     @Binding var sortOrder: [KeyPathComparator<Track>]
 
@@ -21,6 +24,7 @@ struct PlaylistAlbumsView: View {
             PlaylistAlbumGridView(
                 playlist: playlist,
                 tracks: tracks,
+                favoriteChanges: favoriteChanges,
                 playbackTargetID: playbackTargetID,
                 sortField: sortField,
                 sortOrder: sortOrder

@@ -228,6 +228,8 @@ struct TrackListView: View {
     }
 
     private func handleSortChangedNotification(_ notification: Notification) {
+        guard TrackSortChange.isMeant(notification, for: playlistID) else { return }
+
         if let customSort = notification.userInfo?["isCustomSort"] as? Bool {
             isCustomSort = customSort
             if customSort {
