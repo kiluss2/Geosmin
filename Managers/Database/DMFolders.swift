@@ -829,7 +829,14 @@ extension DatabaseManager {
         protectedPaths: [String] = [],
         globalScanState: GlobalScanState? = nil
     ) async throws {
-        let existingTracks = getTracksForFolder(folderId)
+        // Not getTracksForFolder: it leaves out hidden duplicates, so a deleted one would stay
+        // and could be picked as the group's visible track.
+        let existingTracks = try await dbQueue.read { db in
+            try Track
+                .select(Track.lightweightSelection)
+                .filter(Track.Columns.folderId == folderId)
+                .fetchAll(db)
+        }
         let foundPathStrings = Set(foundPaths.map { $0.path })
         let tracksToRemove = existingTracks.filter { track in
             let path = track.url.path

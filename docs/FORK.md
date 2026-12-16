@@ -26,6 +26,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | `24bc00b` |
 | 14 | [DTS inside WAV files](#14-dts-inside-wav-files) | 2026-12-11 | `619dad5` |
 | 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | `494cf54` `f0b1967` `a7edc4a` |
+| 16 | [Deleted duplicates leave the library](#16-deleted-duplicates-leave-the-library) | 2026-12-16 | |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -343,6 +344,19 @@ Code: `Core/PlaylistAlbums.swift` (grouping and order, Foundation only),
 `Views/Components/TrackViews/TrackTableView.swift`, `TrackTableOptionsDropdown.swift` (the sort
 menu), `Managers/PlaylistSortManager.swift` (the
 remembered choices), `Utilities/TrackSortChange.swift` (which list a sort change is for).
+
+## 16. Deleted duplicates leave the library
+
+With **Hide duplicate songs** on, a scan did not notice that the file of a hidden copy was gone.
+The copy stayed in the library, and once the visible copy was moved or deleted too, the missing
+one could take its place and hide the real song. A scan now drops every track whose file is
+missing, hidden or not.
+
+Known limits: a missing copy left by an earlier version stays until the folder changes or the
+next full refresh (Settings > Library, hold ⌘ on the refresh button). A playlist that held the
+deleted copy loses that entry, also when another copy of the song remains.
+
+Code: `removeDeletedTracks` in `Managers/Database/DMFolders.swift`.
 
 ## Tests
 
