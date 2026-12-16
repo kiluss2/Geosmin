@@ -116,26 +116,42 @@ extension DatabaseManager {
     func tracksForPlaylistFiles() -> [PlaylistLibraryTrack] {
         do {
             return try dbQueue.read { db in
-                try Row.fetchAll(db, sql: """
-                    SELECT id, path, title, artist, duration, track_number, disc_number FROM tracks
-                    """).map { row in
-                    let artist: String = row["artist"] ?? ""
-                    return PlaylistLibraryTrack(
-                        id: row["id"],
-                        path: row["path"],
-                        title: row["title"] ?? "",
-                        // The library's stand-in for a missing tag says nothing in a playlist.
-                        artist: artist == LibraryFilterType.artists.unknownPlaceholder ? "" : artist,
-                        duration: row["duration"] ?? 0,
-                        trackNumber: row["track_number"],
-                        discNumber: row["disc_number"]
-                    )
-                }
+                try Row.fetchAll(db, sql: Self.playlistFileTrackQuery).map(Self.playlistFileTrack)
             }
         } catch {
             Logger.error("Failed to fetch tracks for playlist files: \(error)")
             return []
         }
+    }
+
+    /// One library track as playlist files see it.
+    func trackForPlaylistFiles(id: Int64) -> PlaylistLibraryTrack? {
+        do {
+            return try dbQueue.read { db in
+                try Row.fetchOne(db, sql: Self.playlistFileTrackQuery + " WHERE id = ?", arguments: [id])
+                    .map(Self.playlistFileTrack)
+            }
+        } catch {
+            Logger.error("Failed to fetch track \(id) for playlist files: \(error)")
+            return nil
+        }
+    }
+
+    private static let playlistFileTrackQuery =
+        "SELECT id, path, title, artist, duration, track_number, disc_number FROM tracks"
+
+    private static func playlistFileTrack(_ row: Row) -> PlaylistLibraryTrack {
+        let artist: String = row["artist"] ?? ""
+        return PlaylistLibraryTrack(
+            id: row["id"],
+            path: row["path"],
+            title: row["title"] ?? "",
+            // The library's stand-in for a missing tag says nothing in a playlist.
+            artist: artist == LibraryFilterType.artists.unknownPlaceholder ? "" : artist,
+            duration: row["duration"] ?? 0,
+            trackNumber: row["track_number"],
+            discNumber: row["disc_number"]
+        )
     }
 
     /// Changes whenever a track is added, removed or moved.

@@ -5,5 +5,6 @@ import Foundation
 runDocumentTests()
 runResolverTests()
 runPlanTests()
+runReplacementTests()
 runOrderTests()
 finish()

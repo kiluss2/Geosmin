@@ -862,8 +862,17 @@ extension DatabaseManager {
             }
         }
         
+        // A song with another copy in the library keeps its place in playlists through it.
+        let standIns = try await handOverToRemainingCopies(trackIdsToRemove)
+        let playlistManager = AppCoordinator.shared?.playlistManager
+        await playlistManager?.replaceInPlaylistFiles(standIns)
+
         // Remove tracks and their orphaned metadata in one transaction.
         try await cleanupAfterTrackRemoval(tracksToRemove)
+        if !standIns.isEmpty {
+            let playlistIDs = Set(standIns.flatMap(\.playlistIDs))
+            await MainActor.run { playlistManager?.reloadLoadedTracks(ofPlaylists: playlistIDs) }
+        }
         
         // Report results to user
         await MainActor.run {

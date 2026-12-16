@@ -164,7 +164,7 @@ struct PlaylistFilePlan {
     }
 
     /// `#EXTINF:<whole seconds>,<artist> - <title>`; -1 seconds when the length is unknown.
-    private static func infoLine(for track: PlaylistLibraryTrack) -> String {
+    static func infoLine(for track: PlaylistLibraryTrack) -> String {
         let seconds = track.duration > 0 ? Int(track.duration) : -1
         let name = track.artist.isEmpty ? track.title : "\(track.artist) - \(track.title)"
         return "\(M3UDocument.infoPrefix)\(seconds),\(name)"

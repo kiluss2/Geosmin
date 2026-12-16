@@ -14,6 +14,37 @@ extension PlaylistManager {
         await MainActor.run { folderSync.isLinked(playlistID) }
     }
 
+    /// Puts the copies that took the place of removed tracks into the playlist files too. A
+    /// file that cannot be reached now is left to the sync that next reaches it.
+    func replaceInPlaylistFiles(_ standIns: [TrackStandIn]) async {
+        guard let databaseManager = libraryManager?.databaseManager else { return }
+        var replacements: [String: [String: PlaylistLibraryTrack]] = [:]
+        for standIn in standIns where !standIn.playlistIDs.isEmpty {
+            guard let copy = databaseManager.trackForPlaylistFiles(id: standIn.copyID) else { continue }
+            for playlistID in standIn.playlistIDs {
+                replacements[playlistID, default: [:]][standIn.removedPath] = copy
+            }
+        }
+        for (id, tracksByPath) in replacements {
+            guard let playlistID = UUID(uuidString: id), await isFileBacked(playlistID) else { continue }
+            if await !folderSync.replaceEntries(tracksByPath, in: playlistID) {
+                Logger.warning("The file of playlist \(id) still names \(tracksByPath.count) removed tracks")
+            }
+        }
+    }
+
+    /// Reads the tracks of these playlists again where they are loaded. Smart playlists follow
+    /// the library by themselves.
+    @MainActor
+    func reloadLoadedTracks(ofPlaylists ids: Set<String>) {
+        guard let databaseManager = libraryManager?.databaseManager else { return }
+        for index in playlists.indices
+            where ids.contains(playlists[index].id.uuidString) && !playlists[index].tracks.isEmpty {
+            playlists[index].tracks = databaseManager.loadTracksForPlaylist(playlists[index].id)
+            playlists[index].trackCount = playlists[index].tracks.count
+        }
+    }
+
     /// How the sidebar marks the playlist.
     func fileMark(for playlistID: UUID) -> PlaylistFileMark {
         guard folderSync.isLinked(playlistID) else { return .none }

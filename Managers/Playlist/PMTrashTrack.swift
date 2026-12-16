@@ -3,6 +3,7 @@
 //
 // This extension moves a track's file to the Trash from inside the app, then removes the
 // track everywhere it appears: the play queue, the library and the playlists holding it.
+// Where the library has another copy of the song, that copy takes its place in playlists.
 // Edit > Undo (⌘Z) puts the file back and the track where it was; Redo trashes it again.
 //
 
@@ -17,6 +18,8 @@ extension PlaylistManager {
         /// The track as it was, with its favorite, play count and dates.
         let track: Track
         let playlistEntries: [PlaylistTrack]
+        /// The other copy of the song that took its place, if the library has one.
+        let standIn: TrackStandIn?
         /// Where the track sat in the play queue, ascending.
         let queuePositions: [Int]
     }
@@ -24,13 +27,21 @@ extension PlaylistManager {
     /// Asks for confirmation, then moves the track's file to the Trash.
     @MainActor
     func confirmMoveToTrash(_ track: Track) {
-        let confirmed = Self.confirm(
-            String(localized: "Move “\(track.title)” to the Trash?"),
-            information: track.trackId != nil
+        let information: String
+        if let trackId = track.trackId {
+            information = libraryManager?.databaseManager.hasOtherCopy(ofTrackId: trackId) == true
                 ? String(
+                    localized: "The file is moved to the Trash and removed from your library and the play queue. Another copy of this song stays and takes its place in playlists. Edit > Undo puts it back."
+                )
+                : String(
                     localized: "The file is moved to the Trash and removed from your library, playlists and the play queue. Edit > Undo puts it back."
                 )
-                : String(localized: "The file is moved to the Trash and removed from the play queue. Edit > Undo puts it back."),
+        } else {
+            information = String(localized: "The file is moved to the Trash and removed from the play queue. Edit > Undo puts it back.")
+        }
+        let confirmed = Self.confirm(
+            String(localized: "Move “\(track.title)” to the Trash?"),
+            information: information,
             action: String(localized: "Move to Trash"),
             isDestructive: true
         )
@@ -77,7 +88,12 @@ extension PlaylistManager {
 
         let queuePositions = await MainActor.run { removeQueueEntries(forTrashedFileAt: url) }
         // While the library still knows the track, so its line in each file can be told apart.
-        await removeFromPlaylistFiles(playlistEntries)
+        let standIn = await handOver(libraryTrack)
+        if let standIn {
+            await replaceInPlaylistFiles([standIn])
+        } else {
+            await removeFromPlaylistFiles(playlistEntries)
+        }
         if let libraryTrack {
             await removeFromLibrary(libraryTrack, trashedFileAt: url)
         }
@@ -88,14 +104,27 @@ extension PlaylistManager {
             trashedURL: trashedURL,
             track: libraryTrack ?? track,
             playlistEntries: playlistEntries,
+            standIn: standIn,
             queuePositions: queuePositions
         )
         await MainActor.run { registerUndo(for: trashed) }
     }
 
+    /// Lets another copy of the song, if the library has one, take the track's place.
+    private func handOver(_ track: Track?) async -> TrackStandIn? {
+        guard let trackId = track?.trackId, let databaseManager = libraryManager?.databaseManager else { return nil }
+        do {
+            return try await databaseManager.handOverToRemainingCopies([trackId]).first
+        } catch {
+            Logger.error("Failed to hand over track \(trackId) to another copy: \(error)")
+            return nil
+        }
+    }
+
     private func libraryTrack(for track: Track) async -> Track? {
-        if track.trackId != nil { return track }
-        return await libraryManager?.databaseManager.findTrackByPath(track.url.path)
+        // A queue entry can be older than the library's play count and favorite.
+        if let current = await libraryManager?.databaseManager.findTrackByPath(track.url.path) { return current }
+        return track.trackId != nil ? track : nil
     }
 
     // MARK: - Undo
@@ -153,7 +182,7 @@ extension PlaylistManager {
 
         let libraryTrack = trashed.track.trackId != nil ? await restoreToLibrary(trashed) : nil
         if let restoredID = libraryTrack?.trackId {
-            await returnToPlaylistFiles(trashed.playlistEntries, as: restoredID)
+            await returnToPlaylistFiles(trashed, as: restoredID)
         }
         let restoredTrack = libraryTrack ?? trashed.track
         await MainActor.run {
@@ -191,6 +220,7 @@ extension PlaylistManager {
                 folderId: folderId,
                 previous: trashed.track,
                 playlistEntries: trashed.playlistEntries,
+                standIn: trashed.standIn,
                 folderArtwork: Self.folderArtwork(in: directory)
             )
         } catch {
@@ -222,9 +252,14 @@ extension PlaylistManager {
     }
 
     /// Puts the restored track back where it was in each of those files.
-    private func returnToPlaylistFiles(_ entries: [PlaylistTrack], as trackID: Int64) async {
-        for entry in entries {
+    private func returnToPlaylistFiles(_ trashed: TrashedTrack, as trackID: Int64) async {
+        let restored = libraryManager?.databaseManager.trackForPlaylistFiles(id: trackID)
+        for entry in trashed.playlistEntries {
             guard let playlistID = UUID(uuidString: entry.playlistId), await isFileBacked(playlistID) else { continue }
+            if let restored, let standIn = trashed.standIn, standIn.replacedIn.contains(entry.playlistId) {
+                _ = await folderSync.replaceEntries([standIn.copyPath: restored], in: playlistID)
+            }
+            // Changes nothing where the track took its place back from the copy.
             _ = await folderSync.apply(.insert(trackID, at: entry.position), to: playlistID, announcingFailure: false)
         }
     }

@@ -26,7 +26,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | `24bc00b` |
 | 14 | [DTS inside WAV files](#14-dts-inside-wav-files) | 2026-12-11 | `619dad5` |
 | 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | `494cf54` `f0b1967` `a7edc4a` |
-| 16 | [Deleted duplicates leave the library](#16-deleted-duplicates-leave-the-library) | 2026-12-16 | `bc13176` |
+| 16 | [Deleted duplicates leave the library, their song stays in playlists](#16-deleted-duplicates-leave-the-library-their-song-stays-in-playlists) | 2026-12-16 | `bc13176` |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -54,7 +54,8 @@ Code: `Managers/Playlist/PMOpenedFiles.swift`, `M3UTrackMatcher.swift`, `PMImpor
 Right-click a track in a track list, the player bar or the play queue: **Move to Trash**.
 
 - A confirmation comes first. The file goes to the Trash and the track leaves the library,
-  every playlist and the play queue.
+  every playlist and the play queue. Another copy of the song in the library takes its place in
+  playlists (section 16).
 - **Edit > Undo** (⌘Z) asks before putting the file back, then restores the library record,
   favorite, play count, dates, playlist positions and queue entries. **Redo** trashes it
   again.
@@ -345,18 +346,35 @@ Code: `Core/PlaylistAlbums.swift` (grouping and order, Foundation only),
 menu), `Managers/PlaylistSortManager.swift` (the
 remembered choices), `Utilities/TrackSortChange.swift` (which list a sort change is for).
 
-## 16. Deleted duplicates leave the library
+## 16. Deleted duplicates leave the library, their song stays in playlists
 
 With **Hide duplicate songs** on, a scan did not notice that the file of a hidden copy was gone.
 The copy stayed in the library, and once the visible copy was moved or deleted too, the missing
 one could take its place and hide the real song. A scan now drops every track whose file is
 missing, hidden or not.
 
-Known limits: a missing copy left by an earlier version stays until the folder changes or the
-next full refresh (Settings > Library, hold ⌘ on the refresh button). A playlist that held the
-deleted copy loses that entry, also when another copy of the song remains.
+When another copy of the song stays in the library, it takes the deleted one's place: the same
+position and date added in every playlist, the line in a playlist file, and its favorite, play
+count and last played date on top of the copy's own. A playlist that already holds the copy keeps
+it where it is. The same goes for **Move to Trash**, whose Undo gives everything back.
 
-Code: `removeDeletedTracks` in `Managers/Database/DMFolders.swift`.
+Copies are tracks with the same title, artist, album and year, and about the same length.
+
+Known limits:
+
+- A missing copy left by an earlier version stays until the folder changes or the next full
+  refresh (Settings > Library, hold ⌘ on the refresh button).
+- The other copy must have been in the library before the deletion. A file swapped for another
+  between two scans is not recognized as a copy.
+- A playlist file that cannot be reached at that moment keeps naming the deleted file. The next
+  sync then finds the copy only if it has the same file name; otherwise the song leaves the
+  playlist in the app and its line stays in the file.
+
+Code: `Managers/Database/DMRemainingCopies.swift`, `removeDeletedTracks` in
+`Managers/Database/DMFolders.swift`, `replaceInPlaylistFiles` in
+`Managers/Playlist/PMPlaylistFiles.swift`, `Managers/Playlist/PMTrashTrack.swift`,
+`Managers/Database/DMTrashRestore.swift`, `Core/PlaylistFile/PlaylistFileReplacement.swift`,
+`replaceEntries` in `Managers/Playlist/PlaylistFolderSync.swift`.
 
 ## Tests
 

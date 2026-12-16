@@ -366,19 +366,7 @@ final class PlaylistFolderSync: ObservableObject {
         let rewritesFile = plan.data != original
         if rewritesFile {
             Logger.info("Rewriting playlist file '\(link.relativePath)': \(plan.trackIDs.count) tracks")
-            guard PlaylistFileBackup.keepOriginal(original, folder: folder, relativePath: link.relativePath) else {
-                return false
-            }
-            do {
-                try plan.data.write(to: fileURL, options: .atomic)
-            } catch {
-                Logger.error("Failed to write playlist file \(fileURL.path): \(error)")
-                NotificationManager.shared.addMessage(
-                    .error,
-                    String(localized: "Couldn't save the playlist file “\(fileURL.lastPathComponent)”")
-                )
-                return false
-            }
+            guard write(plan.data, over: original, to: fileURL, of: link, in: folder) else { return false }
         }
 
         do {
@@ -397,6 +385,23 @@ final class PlaylistFolderSync: ObservableObject {
         refreshPlaylist(link.playlistID, trackIDs: plan.trackIDs, database: database)
         record(plan.report, for: link.playlistID, fileName: fileURL.lastPathComponent, announce: rewritesFile && edit == nil)
         return true
+    }
+
+    /// Saves a playlist file, keeping a copy of the first version the app ever changed.
+    @MainActor
+    private func write(_ data: Data, over original: Data, to fileURL: URL, of link: PlaylistFileLink, in folder: PlaylistFolder) -> Bool {
+        guard PlaylistFileBackup.keepOriginal(original, folder: folder, relativePath: link.relativePath) else { return false }
+        do {
+            try data.write(to: fileURL, options: .atomic)
+            return true
+        } catch {
+            Logger.error("Failed to write playlist file \(fileURL.path): \(error)")
+            NotificationManager.shared.addMessage(
+                .error,
+                String(localized: "Couldn't save the playlist file “\(fileURL.lastPathComponent)”")
+            )
+            return false
+        }
     }
 
     /// A playlist file with no link yet: a file renamed outside the app, a playlist the
@@ -505,6 +510,53 @@ final class PlaylistFolderSync: ObservableObject {
             let done = await process(link, in: folder, at: folderURL, context: context, edit: edit)
             if !done, announcingFailure { announceUnavailable(playlistID) }
             return done
+        }
+    }
+
+    /// Writes other tracks over the lines that name these files, by absolute path, and touches
+    /// nothing else: unlike `apply`, it looks no entry up in the library, so a scan may be
+    /// running. The app's playlist is the caller's to change; the next sync compares the two.
+    /// - Returns: false when the file could not be read or written.
+    @MainActor
+    func replaceEntries(_ replacements: [String: PlaylistLibraryTrack], in playlistID: UUID) async -> Bool {
+        await enqueue { [self] in
+            guard let link = links[playlistID],
+                  let folder = folders.first(where: { $0.id == link.folderID }),
+                  let folderURL = reachableURL(of: folder) else { return false }
+            let fileURL = folderURL.appendingPathComponent(link.relativePath)
+
+            for _ in 0..<Self.writeAttempts {
+                let change = await Task.detached { () -> (original: Data, updated: Data?, isStillCurrent: Bool)? in
+                    guard let original = Self.read(fileURL) else { return nil }
+                    let updated = PlaylistFileReplacement.apply(
+                        replacements,
+                        to: original,
+                        fileExtension: fileURL.pathExtension,
+                        playlistDirectory: fileURL.deletingLastPathComponent().path
+                    )
+                    return (original, updated, updated == nil || Self.read(fileURL) == original)
+                }.value
+
+                guard let change else { return false }
+                guard change.isStillCurrent else { continue }
+                guard let updated = change.updated else { return true }
+                Logger.info("Replacing entries of playlist file '\(link.relativePath)'")
+                guard write(updated, over: change.original, to: fileURL, of: link, in: folder) else { return false }
+
+                // The hash tells the file again if it is renamed; without a revision the next
+                // sync still compares it with the library.
+                var written = link
+                written.contentHash = Self.hash(updated)
+                written.libraryRevision = nil
+                do {
+                    try database?.savePlaylistFileLink(written)
+                    links[playlistID] = written
+                } catch {
+                    Logger.error("Failed to store the link of \(fileURL.path): \(error)")
+                }
+                return true
+            }
+            return false
         }
     }
 
