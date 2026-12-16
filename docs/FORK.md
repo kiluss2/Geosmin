@@ -25,7 +25,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 12 | [Geosmin icon and accent color](#12-geosmin-icon-and-accent-color) | 2026-12-09 | `ffd7a34` `24bc00b` |
 | 13 | [Glass sidebar and side panel, lists under the toolbar](#13-glass-sidebar-and-side-panel-lists-under-the-toolbar) | 2026-12-09 | `24bc00b` |
 | 14 | [DTS inside WAV files](#14-dts-inside-wav-files) | 2026-12-11 | `619dad5` |
-| 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | `494cf54` `f0b1967` |
+| 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | `494cf54` `f0b1967` `a7edc4a` |
 
 ## 1. Open audio files and M3U playlists from Finder
 
