@@ -142,6 +142,8 @@ struct TrackTableOptionsDropdown: View {
     private let showCustomSort: Bool
     private let usesGlobalSortOrder: Bool
     private let showsArtistGroupingOptions: Bool
+    /// True over a grid of albums: only what orders albums is offered, and no row size.
+    private let sortsAlbums: Bool
     @State private var isCustomSort = false
 
     @AppStorage("groupArtistTracksByAlbum")
@@ -159,7 +161,8 @@ struct TrackTableOptionsDropdown: View {
         playlistID: UUID? = nil,
         showCustomSort: Bool = false,
         usesGlobalSortOrder: Bool = true,
-        showsArtistGroupingOptions: Bool = false
+        showsArtistGroupingOptions: Bool = false,
+        sortsAlbums: Bool = false
     ) {
         self._sortOrder = sortOrder
         self._tableRowSize = tableRowSize
@@ -167,17 +170,28 @@ struct TrackTableOptionsDropdown: View {
         self.showCustomSort = showCustomSort
         self.usesGlobalSortOrder = usesGlobalSortOrder
         self.showsArtistGroupingOptions = showsArtistGroupingOptions
+        self.sortsAlbums = sortsAlbums
     }
 
     private var currentSortField: TrackSortField {
         if isCustomSort {
             return .custom
         }
-        return TrackSortField.detect(from: sortOrder)
+        return leavesAlbumsByName ? .album : TrackSortField.detect(from: sortOrder)
     }
 
     private var isAscending: Bool {
-        TrackSortField.isAscending(from: sortOrder)
+        leavesAlbumsByName || TrackSortField.isAscending(from: sortOrder)
+    }
+
+    /// The grid shows its albums A to Z when the playlist is sorted by something only a track has,
+    /// so the menu shows that order: Album, Ascending.
+    private var leavesAlbumsByName: Bool {
+        sortsAlbums && !isCustomSort && TrackSortField.detect(from: sortOrder).playlistAlbumOrder == .name
+    }
+
+    private var sortFields: [TrackSortField] {
+        sortsAlbums ? TrackSortField.albumSortFields : TrackSortField.sortFields
     }
 
     private var canChangeSortOrder: Bool {
@@ -186,8 +200,8 @@ struct TrackTableOptionsDropdown: View {
 
     var body: some View {
         Menu {
-            Section("Sort tracks by") {
-                ForEach(TrackSortField.sortFields, id: \.self) { field in
+            Section(sortsAlbums ? "Sort albums by" : "Sort tracks by") {
+                ForEach(sortFields, id: \.self) { field in
                     Toggle(field.displayName, isOn: Binding(
                         get: { currentSortField == field },
                         set: { _ in setSortField(field) }
@@ -263,14 +277,16 @@ struct TrackTableOptionsDropdown: View {
             }
             .disabled(!canChangeSortOrder)
 
-            Divider()
+            if !sortsAlbums {
+                Divider()
 
-            Section("Row size") {
-                ForEach([TableRowSize.expanded, TableRowSize.compact], id: \.self) { size in
-                    Toggle(size.displayName, isOn: Binding(
-                        get: { tableRowSize == size },
-                        set: { _ in setRowSize(size) }
-                    ))
+                Section("Row size") {
+                    ForEach([TableRowSize.expanded, TableRowSize.compact], id: \.self) { size in
+                        Toggle(size.displayName, isOn: Binding(
+                            get: { tableRowSize == size },
+                            set: { _ in setRowSize(size) }
+                        ))
+                    }
                 }
             }
         } label: {
@@ -321,15 +337,20 @@ struct TrackTableOptionsDropdown: View {
     }
 
     private func setSortField(_ field: TrackSortField) {
+        // Already shown so: keep the sort the playlist has in its other views.
+        if leavesAlbumsByName, field == .album { return }
+
+        // Read before `isCustomSort` changes, which it depends on: the direction the menu showed.
+        let ascending = isAscending
         let isCustom = field == .custom
         isCustomSort = isCustom
 
         if let playlistID = playlistID {
             PlaylistSortManager.shared.setSortField(field, for: playlistID)
-            PlaylistSortManager.shared.setSortAscending(isAscending, for: playlistID)
+            PlaylistSortManager.shared.setSortAscending(ascending, for: playlistID)
         }
 
-        let newComparator = field.getComparator(ascending: isAscending)
+        let newComparator = field.getComparator(ascending: ascending)
         guard usesGlobalSortOrder || playlistID != nil else {
             sortOrder = [newComparator]
             return
@@ -339,6 +360,8 @@ struct TrackTableOptionsDropdown: View {
     }
 
     private func setSortAscending(_ ascending: Bool) {
+        if leavesAlbumsByName, ascending { return }
+
         let newComparator = currentSortField.getComparator(ascending: ascending)
 
         guard usesGlobalSortOrder || playlistID != nil else {

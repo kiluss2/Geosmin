@@ -10,9 +10,10 @@ struct PlaylistAlbumsView: View {
     let favoriteChanges: [Int64: Bool]
     let playbackTargetID: UUID
     @Binding var sortOrder: [KeyPathComparator<Track>]
+    /// The album listed in place of the grid. The page holds it: its sort menu differs for the two.
+    @Binding var openAlbum: PlaylistAlbumKey?
 
     @ObservedObject private var sortManager = PlaylistSortManager.shared
-    @State private var openAlbum: PlaylistAlbumKey?
 
     var body: some View {
         // Empty once the album's last track leaves the playlist: the grid shows again.
@@ -52,7 +53,7 @@ struct PlaylistAlbumsView: View {
                 }
             }
         }
-        .onChange(of: showsGrid) {
+        .onChange(of: showsGrid, initial: true) {
             if showsGrid { closeAlbum() }
         }
         .onChange(of: storedComparator) { _, newValue in

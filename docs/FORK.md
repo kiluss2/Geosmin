@@ -326,6 +326,10 @@ The sort menu orders the albums in both views:
 | Track number | A to Z | disc, then track number |
 | Anything else | A to Z | by that field |
 
+Over the grid the menu offers only what moves the covers: Album, Artist, Genre, Year, Date added
+and Custom, without the row size. It ticks Album when the playlist is sorted by anything else, as
+the covers then stand A to Z. An opened album has the full menu.
+
 A sort chosen in a playlist stays with that playlist: it changes neither another playlist that
 is open in a hidden tab nor the library's track list, and its direction survives a relaunch.
 
@@ -336,7 +340,8 @@ Code: `Core/PlaylistAlbums.swift` (grouping and order, Foundation only),
 `Models/Core/PlaylistAlbum.swift`, `PlaylistAlbumKey.swift`, `Models/Enums/PlaylistViewType.swift`,
 `Views/Playlists/PlaylistViewTypeMenu.swift`, `PlaylistAlbumsView.swift`,
 `PlaylistAlbumGridView.swift`, `PlaylistTrackList.swift`, `PlaylistDetailView.swift`,
-`Views/Components/TrackViews/TrackTableView.swift`, `Managers/PlaylistSortManager.swift` (the
+`Views/Components/TrackViews/TrackTableView.swift`, `TrackTableOptionsDropdown.swift` (the sort
+menu), `Managers/PlaylistSortManager.swift` (the
 remembered choices), `Utilities/TrackSortChange.swift` (which list a sort change is for).
 
 ## Tests

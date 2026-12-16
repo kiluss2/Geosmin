@@ -52,15 +52,13 @@ struct PlaylistAlbum: Identifiable {
 }
 
 extension TrackSortField {
+    /// The fields that order albums, as the sort menu of an album grid lists them.
+    static let albumSortFields: [TrackSortField] = [.album, .artist, .genre, .year, .dateAdded]
+
     /// Sorting by something an album has (or by the playlist's own order) orders the albums;
     /// sorting by something only a track has leaves the albums A to Z.
     var playlistAlbumOrder: PlaylistAlbums.AlbumOrder {
-        switch self {
-        case .custom, .album, .artist, .genre, .year, .dateAdded:
-            return .firstListed
-        case .trackNumber, .discNumber, .favorite, .title, .composer, .filename, .duration, .playCount, .lastPlayedDate:
-            return .name
-        }
+        self == .custom || Self.albumSortFields.contains(self) ? .firstListed : .name
     }
 
     /// The order of the tracks within an album.

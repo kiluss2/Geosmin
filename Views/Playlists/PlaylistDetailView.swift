@@ -38,6 +38,9 @@ struct PlaylistDetailView: View {
     /// Favorites changed while this page is open; the playlist's loaded tracks keep the old value.
     @State private var favoriteChanges: [Int64: Bool] = [:]
 
+    /// The album opened in the Albums view; nil while its grid shows.
+    @State private var openAlbum: PlaylistAlbumKey?
+
     private var isStationCollection: Bool { playlist?.type == .stations }
 
     // Convenience initializer for when you have a Playlist object
@@ -64,6 +67,10 @@ struct PlaylistDetailView: View {
             // Opaque, matching EntityDetailView. Required because Home presents this as a
             // full-screen ZStack overlay; without it, whatever sits behind shows through.
             .background(Color(NSColor.windowBackgroundColor))
+            // Out here, not in `content`: a playlist deleted while open takes the page's handlers
+            // with it before the next one shows.
+            .onChange(of: playlistID) { openAlbum = nil }
+            .onChange(of: sortManager[viewTypeFor: playlistID]) { openAlbum = nil }
     }
 
     @ViewBuilder private var content: some View {
@@ -174,7 +181,8 @@ struct PlaylistDetailView: View {
                             sortOrder: $playlistSortOrder,
                             tableRowSize: $trackTableRowSize,
                             playlistID: playlistID,
-                            showCustomSort: playlist?.type == .regular
+                            showCustomSort: playlist?.type == .regular,
+                            sortsAlbums: sortManager[viewTypeFor: playlistID] == .albums && openAlbum == nil
                         )
                         .id(playlistID)
                     }
@@ -323,7 +331,8 @@ struct PlaylistDetailView: View {
                         tracks: shownTracks(of: playlist),
                         favoriteChanges: favoriteChanges,
                         playbackTargetID: playbackTargetID,
-                        sortOrder: $playlistSortOrder
+                        sortOrder: $playlistSortOrder,
+                        openAlbum: $openAlbum
                     )
                     .id(playlistID)
                 } else {
