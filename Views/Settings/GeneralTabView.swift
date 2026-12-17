@@ -89,9 +89,10 @@ struct GeneralTabView: View {
                     .disabled(!replayGainEnabled)
                     .padding(.leading, dependentIndent)
             }
+
+            DefaultPlayerSection(manager: .shared)
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
         .padding(5)
         .onAppear {
             crossfadeEnabled = playbackManager.isCrossfadeEnabled()

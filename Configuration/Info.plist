@@ -38,7 +38,8 @@
     </array>
 
     <!-- Lets Finder offer Petrichor in "Open With" for audio files and M3U playlists,
-         which play for the session only. Alternate rank: never claims to be the default. -->
+         which play for the session only. Alternate rank: never claims to be the default;
+         Settings > General asks for that, one file type at a time. -->
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

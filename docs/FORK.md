@@ -27,6 +27,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 14 | [DTS inside WAV files](#14-dts-inside-wav-files) | 2026-12-11 | `619dad5` |
 | 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | `494cf54` `f0b1967` `a7edc4a` |
 | 16 | [Deleted duplicates leave the library, their song stays in playlists](#16-deleted-duplicates-leave-the-library-their-song-stays-in-playlists) | 2026-12-16 | `bc13176` `34c90d0` |
+| 17 | [Make Geosmin the default player](#17-make-geosmin-the-default-player) | 2026-12-17 | |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -376,15 +377,38 @@ Code: `Managers/Database/DMRemainingCopies.swift`, `removeDeletedTracks` in
 `Managers/Database/DMTrashRestore.swift`, `Core/PlaylistFile/PlaylistFileReplacement.swift`,
 `replaceEntries` in `Managers/Playlist/PlaylistFolderSync.swift`.
 
+## 17. Make Geosmin the default player
+
+**Settings > General > Default Player** lists the file types Geosmin can open, each with the app
+that opens it now. Tick some (or **Select All**) and press **Make Default**: double-clicking such
+a file in Finder then opens it in Geosmin, without Get Info > Change All for each type.
+
+- macOS asks for confirmation once per type. The questions come one after another, and **Stop**
+  skips the ones not asked yet.
+- The app shown is always the one macOS reports, read again after every answer and whenever
+  Geosmin becomes active. A type whose change was declined keeps its app; one that macOS could
+  not change is named under the list.
+- A type Geosmin already opens is ticked, can't be changed there, and is never asked for. To hand
+  it to another app, use Get Info > Change All in Finder.
+- Extensions of one type change together: `.ogg`, `.oga` and `.opus`; `.m3u` and `.m3u8`.
+
+The list is what the engine plays, plus M3U, as far as macOS on that Mac knows the extension as an
+audio type. Often it has no type at all for `.ape`, `.wv`, `.mka`, `.dsf`, `.dff`, `.mpc` and
+`.tta`. `.m4b` audiobooks aren't listed because Geosmin doesn't play them.
+
+Code: `Managers/DefaultPlayerManager.swift`, `Core/DefaultPlayer/`,
+`Views/Settings/DefaultPlayerSection.swift`.
+
 ## Tests
 
-The project has no test target. Logic that needs only Foundation lives in `Core/` and is
-checked by plain Swift programs:
+The project has no test target. Logic that builds without the rest of the app,
+most of it in `Core/`, is checked by plain Swift programs:
 
 ```sh
 sh Tests/run.sh
 ```
 
-It compiles `Core/EntitySearch.swift`, `Core/PlaylistAlbums.swift`, `Core/PlaylistFile/` and
-`Core/Playback/DTSWave.swift` with the checks in `Tests/` and prints one `PASS` line per program. Everything else was verified
-by hand on a Debug build.
+It compiles `Core/EntitySearch.swift`, `Core/PlaylistAlbums.swift`, `Core/PlaylistFile/`,
+`Core/Playback/DTSWave.swift`, `Core/DefaultPlayer/` and `Managers/DefaultPlayerManager.swift` with
+the checks in `Tests/` and prints one `PASS` line per program. Everything else was verified by hand
+on a Debug build.

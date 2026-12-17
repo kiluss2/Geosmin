@@ -30,3 +30,10 @@ swiftc -O -o "$out/PlaylistAlbumsTests" \
     "$root/Tests/Support/Harness.swift" \
     "$root/Tests/PlaylistAlbumsTests/main.swift"
 "$out/PlaylistAlbumsTests"
+
+swiftc -O -o "$out/DefaultPlayerTests" \
+    "$root"/Core/DefaultPlayer/*.swift \
+    "$root/Managers/DefaultPlayerManager.swift" \
+    "$root/Tests/Support/Harness.swift" \
+    "$root"/Tests/DefaultPlayerTests/*.swift
+"$out/DefaultPlayerTests"
