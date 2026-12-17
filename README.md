@@ -54,6 +54,11 @@ Each feature is described in detail, with its code and commits, in [docs/FORK.md
 - **Open audio files and M3U playlists from Finder** (Open With). They play for the session
   without being added to the library; renamed entries in an M3U are matched to the files
   beside it.
+- **Make Geosmin the default player.** Settings > General lists every file type Geosmin can
+  open and the app that opens it now; tick the ones to hand over, and macOS asks you to
+  confirm each.
+- **DTS inside WAV files** plays as music instead of hiss, and shows as DTS with its real
+  channel count.
 - **Scroll to the playing track** with a floating button in track lists.
 - **Go to > Albums** works for every track, including ones opened from Finder.
 
@@ -63,12 +68,18 @@ Each feature is described in detail, with its code and commits, in [docs/FORK.md
   playlist kept in step with its file: edits in the app are written to the file, changes made
   by other players are picked up, and moved or renamed tracks are repaired. Each file's
   original is backed up before the first write.
+- **View a playlist by album.** Show any playlist as a plain list, grouped by album, or as a
+  grid of album covers. Each playlist remembers its view and its own sort.
 - **Undo removing tracks from a playlist** (⌘Z), back to their old positions.
 - **Move to Trash, with Undo.** Trash a track's file from its context menu; Undo puts the
   file back with its play count, favorite, playlist positions and queue entries.
+- **Deleting one copy of a song keeps it in your playlists.** Another copy in the library takes
+  its place, with its position, favorite and play count. Files deleted outside the app leave
+  the library on the next scan, hidden duplicates included.
 - **Add to Playlist** shows a checkmark on every playlist that already holds the track.
 - **Search Home pages in place.** Typing in the toolbar search on Home > Albums, Artists,
-  Tracks or a pinned playlist narrows that page instead of jumping to the Library tab.
+  Tracks or a pinned playlist narrows that page instead of jumping to the Library tab. A click
+  outside the field or Esc leaves it and keeps the text.
 
 ### 🎧 Everything from Petrichor
 
@@ -143,7 +154,8 @@ Petrichor before installing Geosmin: it is the same app to macOS and replaces it
 [release](https://github.com/kiluss2/Geosmin/releases/latest), open it and drag Geosmin to
 Applications. The app is ad-hoc signed, not notarized, so on first launch macOS says it cannot
 verify it: click **Done**, open **System Settings > Privacy & Security**, click **Open Anyway**
-next to Geosmin, and confirm.
+next to Geosmin, and confirm. A release can be older than this page: for the newest features,
+build from source.
 
 **From source:**
 
@@ -458,7 +470,7 @@ Geosmin, like Petrichor, is built on these open source projects:
   data, so it never touches the installed app's library.
 - Optional: copy `Configuration/Secrets.xcconfig.template` to `Configuration/Secrets.xcconfig`
   for Last.fm, TMDB and problem-report credentials.
-- Logic that needs only Foundation is checked by plain Swift programs: `sh Tests/run.sh`.
+- Logic that builds without the rest of the app is checked by plain Swift programs: `sh Tests/run.sh`.
 
 ## 📝 License
 
