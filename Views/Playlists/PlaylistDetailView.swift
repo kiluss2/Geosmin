@@ -175,7 +175,7 @@ struct PlaylistDetailView: View {
                     if isStationCollection {
                         StationOptionsDropdown()
                     } else {
-                        PlaylistViewTypeMenu(viewType: $sortManager[viewTypeFor: playlistID])
+                        SongListViewTypeMenu(viewType: $sortManager[viewTypeFor: playlistID])
 
                         TrackTableOptionsDropdown(
                             sortOrder: $playlistSortOrder,
@@ -352,20 +352,10 @@ struct PlaylistDetailView: View {
     }
 
     private func shownTracks(of playlist: Playlist) -> [Track] {
-        let tracks = withFavoriteChanges(playlist.tracks)
+        let tracks = playlist.tracks.applying(favoriteChanges: favoriteChanges)
         guard let onlyTrackIDs else { return tracks }
         return tracks.filter { track in
             track.trackId.map(onlyTrackIDs.contains) ?? false
-        }
-    }
-
-    private func withFavoriteChanges(_ tracks: [Track]) -> [Track] {
-        guard !favoriteChanges.isEmpty else { return tracks }
-        return tracks.map { track in
-            guard let trackId = track.trackId, let isFavorite = favoriteChanges[trackId] else { return track }
-            var changed = track
-            changed.isFavorite = isFavorite
-            return changed
         }
     }
 

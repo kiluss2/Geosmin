@@ -146,6 +146,8 @@ struct AlbumEntity: Entity {
         self.artworkData = trackWithArt?.albumArtworkData
     }
 
+    /// - Parameter key: tells apart albums without an `albumId` on a page that may show several
+    ///   of one name.
     init(
         name: String,
         trackCount: Int,
@@ -154,13 +156,14 @@ struct AlbumEntity: Entity {
         year: String? = nil,
         duration: Double? = nil,
         artistName: String? = nil,
-        dateAdded: Date? = nil
+        dateAdded: Date? = nil,
+        key: String? = nil
     ) {
         if let albumId = albumId {
             let uuidString = String(format: "00000000-0000-0000-0000-%012d", albumId)
             self.id = UUID(uuidString: uuidString) ?? UUID()
         } else {
-            self.id = UUID(name: name.lowercased(), namespace: EntityNamespaces.album)
+            self.id = UUID(name: key ?? name.lowercased(), namespace: EntityNamespaces.album)
         }
         self.name = name
         self.tracks = []

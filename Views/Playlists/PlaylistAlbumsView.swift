@@ -20,8 +20,7 @@ struct PlaylistAlbumsView: View {
         let openTracks = openAlbum.map { key in tracks.filter { PlaylistAlbumKey($0) == key } } ?? []
         let showsGrid = openTracks.isEmpty
 
-        // The grid stays in place under an opened album, so going back finds it where it was.
-        ZStack {
+        AlbumGridStack(showsGrid: showsGrid, onBack: closeAlbum) {
             PlaylistAlbumGridView(
                 playlist: playlist,
                 tracks: tracks,
@@ -30,28 +29,14 @@ struct PlaylistAlbumsView: View {
                 sortField: sortField,
                 sortOrder: sortOrder
             ) { openAlbum = $0 }
-                .opacity(showsGrid ? 1 : 0)
-                .allowsHitTesting(showsGrid)
-                .disabled(!showsGrid)
-                .accessibilityHidden(!showsGrid)
-
-            if !showsGrid {
-                VStack(alignment: .leading, spacing: 0) {
-                    Button("Albums", systemImage: Icons.chevronLeft, action: closeAlbum)
-                        .buttonStyle(.borderless)
-                        .help("Back")
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-
-                    PlaylistTrackList(
-                        playlist: playlist,
-                        tracks: openTracks,
-                        playbackTargetID: playbackTargetID,
-                        grouping: .playlistAlbum,
-                        sortOrder: $sortOrder
-                    )
-                }
-            }
+        } trackList: {
+            PlaylistTrackList(
+                playlist: playlist,
+                tracks: openTracks,
+                playbackTargetID: playbackTargetID,
+                grouping: .playlistAlbum,
+                sortOrder: $sortOrder
+            )
         }
         .onChange(of: showsGrid, initial: true) {
             if showsGrid { closeAlbum() }

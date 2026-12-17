@@ -4117,7 +4117,7 @@
       }
     },
     "Grouped by Album" : {
-      "comment" : "Playlist view type: the list of songs, divided by album.",
+      "comment" : "View type of a playlist or an artist: the list of songs, divided by album.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8566,7 +8566,7 @@
       }
     },
     "Songs" : {
-      "comment" : "Playlist view type: a plain list of songs.",
+      "comment" : "View type of a playlist or an artist: a plain list of songs.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8611,7 +8611,7 @@
       }
     },
     "Sort albums by" : {
-      "comment" : "A section in a playlist's sort menu while the playlist shows as a grid of albums.",
+      "comment" : "A section of the sort menu where a playlist or an artist shows as albums.",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

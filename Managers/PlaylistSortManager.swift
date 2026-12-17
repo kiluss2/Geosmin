@@ -28,7 +28,7 @@ class PlaylistSortManager: ObservableObject {
         didSet { savePreferences() }
     }
 
-    private var viewTypes: [UUID: PlaylistViewType] = [:]
+    private var viewTypes: [UUID: SongListViewType] = [:]
 
     init() {
         migrateFromLegacyKey()
@@ -64,7 +64,7 @@ class PlaylistSortManager: ObservableObject {
     }
 
     /// How the playlist lists its songs; a subscript so views can bind to it.
-    subscript(viewTypeFor playlistID: UUID) -> PlaylistViewType {
+    subscript(viewTypeFor playlistID: UUID) -> SongListViewType {
         get { viewTypes[playlistID] ?? .songs }
         set {
             objectWillChange.send()
@@ -114,7 +114,7 @@ class PlaylistSortManager: ObservableObject {
         if let decoded = try? JSONDecoder().decode([String: String].self, from: viewTypesData) {
             viewTypes = decoded.reduce(into: [:]) { result, pair in
                 if let uuid = UUID(uuidString: pair.key) {
-                    result[uuid] = PlaylistViewType(rawValue: pair.value)
+                    result[uuid] = SongListViewType(rawValue: pair.value)
                 }
             }
         }

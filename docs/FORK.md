@@ -28,6 +28,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 15 | [View a playlist by album](#15-view-a-playlist-by-album) | 2026-12-15 | `494cf54` `f0b1967` `a7edc4a` |
 | 16 | [Deleted duplicates leave the library, their song stays in playlists](#16-deleted-duplicates-leave-the-library-their-song-stays-in-playlists) | 2026-12-16 | `bc13176` `34c90d0` |
 | 17 | [Make Geosmin the default player](#17-make-geosmin-the-default-player) | 2026-12-17 | `097e793` |
+| 18 | [View an artist by album](#18-view-an-artist-by-album) | 2026-12-17 | |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -340,8 +341,9 @@ Ascending / Descending turns the part that is sorted by the field. The header's 
 is shown, in that order: the whole playlist album by album, or only the opened album.
 
 Code: `Core/PlaylistAlbums.swift` (grouping and order, Foundation only),
-`Models/Core/PlaylistAlbum.swift`, `PlaylistAlbumKey.swift`, `Models/Enums/PlaylistViewType.swift`,
-`Views/Playlists/PlaylistViewTypeMenu.swift`, `PlaylistAlbumsView.swift`,
+`Models/Core/PlaylistAlbum.swift`, `PlaylistAlbumKey.swift`, `Models/Enums/SongListViewType.swift`,
+`Views/Components/SongListViewTypeMenu.swift`, `AlbumGridStack.swift` (both shared with
+[artist pages](#18-view-an-artist-by-album)), `Views/Playlists/PlaylistAlbumsView.swift`,
 `PlaylistAlbumGridView.swift`, `PlaylistTrackList.swift`, `PlaylistDetailView.swift`,
 `Views/Components/TrackViews/TrackTableView.swift`, `TrackTableOptionsDropdown.swift` (the sort
 menu), `Managers/PlaylistSortManager.swift` (the
@@ -398,6 +400,40 @@ audio type. Often it has no type at all for `.ape`, `.wv`, `.mka`, `.dsf`, `.dff
 
 Code: `Managers/DefaultPlayerManager.swift`, `Core/DefaultPlayer/`,
 `Views/Settings/DefaultPlayerSection.swift`.
+
+## 18. View an artist by album
+
+The page of an artist, album artist or composer has the view button of
+[playlists](#15-view-a-playlist-by-album), left of the sort menu. Each view has the sort menu that
+fits it:
+
+| View | Shows | Sort menu |
+|---|---|---|
+| **Songs** | the plain list | the tracks, with the sort shared by every plain list in the library |
+| **Grouped by Album** | the list divided by album | **Sort albums by** (Album name, Year, Date added), and the tracks within an album |
+| **Albums** | a grid of album covers | the albums only, without the row size; in an opened album, the tracks |
+
+- The order of the albums is one choice for every artist. The grid, the grouped list and the
+  Library tab's **Sort groups by** all follow it.
+- Sorted by year, albums without a year stand last in both directions. Albums of the same year
+  or date stand A to Z.
+- The sort within an album belongs to the open page: it starts at the track number each time, and
+  leaves the library's sort alone.
+- A card counts, plays and opens only the artist's own tracks on that album. **Albums** above an
+  opened album leads back to the grid, at the place it was left.
+- The header's Play plays what is shown, in that order: every album, or only the opened one.
+
+The view is remembered for each artist, because a grid of covers suits the few with many albums.
+It goes by name: an artist has the same view on their artist, album artist and composer pages.
+An artist without a choice follows **Group tracks by** in the Library tab's sort menu: Album, the
+default, gives Grouped by Album, and None gives Songs.
+
+Code: `Models/Core/ArtistViewTypes.swift` (the remembered choices), `AlbumEntity+Tracks.swift` (a
+card), `Track+FavoriteChanges.swift`,
+`Views/Home/EntityDetailView.swift`, `ArtistAlbumsView.swift`,
+`Views/Components/ArtistAlbumSortMenu.swift`, `AlbumGridStack.swift`,
+`SongListViewTypeMenu.swift`, `TrackViews/ArtistTrackGrouper.swift` (grouping and order),
+`TrackViews/TrackTableOptionsDropdown.swift`.
 
 ## Tests
 

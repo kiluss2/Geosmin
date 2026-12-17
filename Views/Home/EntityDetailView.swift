@@ -54,6 +54,19 @@ struct EntityDetailView: View {
 
     @State private var trackTableSortOrder = [KeyPathComparator(\Track.title)]
     @State private var globalFallbackSortOrder = [KeyPathComparator(\Track.title, order: .forward)]
+
+    @AppStorage("artistViewTypes")
+    private var artistViewTypes = ArtistViewTypes()
+
+    /// The Library tab's grouping choice, which an artist without a chosen view follows.
+    @AppStorage("groupArtistTracksByAlbum")
+    private var groupsArtistTracksByAlbum = true
+
+    /// The album opened in the Albums view; nil while its grid shows.
+    @State private var openAlbum: AlbumGroupID?
+
+    /// Favorites changed while this page is open; the loaded tracks keep the old value.
+    @State private var favoriteChanges: [Int64: Bool] = [:]
     
     var body: some View {
         VStack(spacing: 0) {
@@ -66,31 +79,7 @@ struct EntityDetailView: View {
             } else if tracks.isEmpty {
                 emptyView
             } else {
-                TrackView(
-                    tracks: tracks,
-                    playlistID: nil,
-                    entityID: entity.id,
-                    grouping: trackGrouping,
-                    fallbackSortOrder: globalFallbackSortOrder,
-                    usesGlobalSortOrder: trackGrouping == .none,
-                    queueSource: queueSource,
-                    sortOrder: $trackTableSortOrder,
-                    onPlayTrack: { track in
-                        playTrack(track)
-                    },
-                    contextMenuItems: { selection, _ in
-                        guard isSessionAlbum else {
-                            return TrackContextMenu.createMenuItems(
-                                for: selection,
-                                playlistManager: playlistManager,
-                                currentContext: .library
-                            )
-                        }
-                        // Files outside the library get the player bar's menu, one at a time.
-                        guard selection.count == 1, let track = selection.first else { return [] }
-                        return TrackContextMenu.createPlayerViewMenuItems(for: track, playlistManager: playlistManager)
-                    }
-                )
+                trackContent
             }
         }
         .background(Color(NSColor.windowBackgroundColor))
@@ -103,15 +92,29 @@ struct EntityDetailView: View {
                 // Cleared first, or the gradient extracts from the previous entity's bytes
                 // and caches the result under the new entity's id.
                 resolvedArtworkData = nil
+                openAlbum = nil
                 loadTracks()
                 updateGradientColors()
             }
+        }
+        .onChange(of: viewType) {
+            openAlbum = nil
+            resetSortOrder()
+        }
+        .onChange(of: openAlbum) {
+            // Another album opens in its own order, like its card plays.
+            if viewType == .albums { resetSortOrder() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .trackFavoriteStatusChanged)) { notification in
+            guard let track = notification.userInfo?["track"] as? Track, let trackId = track.trackId else { return }
+            favoriteChanges[trackId] = track.isFavorite
         }
         .onDisappear { gradientTask?.cancel() }
         // Tracks leave the library while the page is open (Move to Trash, a rescan).
         .onReceive(NotificationCenter.default.publisher(for: .libraryDataDidChange)) { _ in
             guard sessionTracks == nil, !isLoading else { return }
             tracks = fetchLibraryTracks()
+            favoriteChanges = [:]
         }
         // A session album is a snapshot of the queue: drop the tracks that left it.
         .onReceive(playlistManager.$currentQueue) { queue in
@@ -181,13 +184,25 @@ struct EntityDetailView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            HStack(spacing: 12) {
-                TrackTableOptionsDropdown(
-                    sortOrder: $trackTableSortOrder,
-                    tableRowSize: $trackTableRowSize,
-                    usesGlobalSortOrder: trackGrouping == .none,
-                    showsArtistGroupingOptions: trackGrouping == .albumAndDisc
-                )
+            HStack(spacing: 8) {
+                if isPersonEntity {
+                    SongListViewTypeMenu(viewType: Binding(
+                        get: { viewType },
+                        set: { artistViewTypes[entity.id] = $0 }
+                    ))
+                }
+
+                if viewType == .albums && openAlbum == nil {
+                    ArtistAlbumSortMenu()
+                } else {
+                    TrackTableOptionsDropdown(
+                        sortOrder: $trackTableSortOrder,
+                        tableRowSize: $trackTableRowSize,
+                        usesGlobalSortOrder: trackGrouping == .none,
+                        showsArtistAlbumSort: viewType == .groupedByAlbum,
+                        sortsWithinAlbums: trackGrouping == .artistAlbum
+                    )
+                }
             }
             .padding([.bottom, .trailing], 12)
         }
@@ -220,8 +235,13 @@ struct EntityDetailView: View {
 
     private var trackGrouping: TrackGrouping {
         if entity is AlbumEntity { return .disc }
-        if isPersonEntity { return .albumAndDisc }
-        return .none
+        return viewType == .songs ? .none : .artistAlbum
+    }
+
+    /// Only people have a choice: an album is one album, and other pages are plain lists.
+    private var viewType: SongListViewType {
+        guard isPersonEntity else { return .songs }
+        return artistViewTypes[entity.id] ?? (groupsArtistTracksByAlbum ? .groupedByAlbum : .songs)
     }
 
     private var entityArtwork: some View {
@@ -418,6 +438,53 @@ struct EntityDetailView: View {
     }
     
     // MARK: - Views
+
+    @ViewBuilder private var trackContent: some View {
+        let tracks = tracks.applying(favoriteChanges: favoriteChanges)
+        if viewType == .albums {
+            ArtistAlbumsView(
+                entityID: entity.id,
+                tracks: tracks,
+                favoriteChanges: favoriteChanges,
+                fallbackSortOrder: globalFallbackSortOrder,
+                openAlbum: $openAlbum,
+                trackList: trackList
+            )
+        } else {
+            // A fresh table per view: each has its own sort order, and a flat list shares its
+            // order with the library, so none may carry over.
+            trackList(tracks)
+                .id(viewType)
+        }
+    }
+
+    private func trackList(_ tracks: [Track]) -> some View {
+        TrackView(
+            tracks: tracks,
+            playlistID: nil,
+            entityID: entity.id,
+            grouping: trackGrouping,
+            fallbackSortOrder: globalFallbackSortOrder,
+            usesGlobalSortOrder: trackGrouping == .none,
+            queueSource: queueSource,
+            sortOrder: $trackTableSortOrder,
+            onPlayTrack: { track in
+                playTrack(track)
+            },
+            contextMenuItems: { selection, _ in
+                guard isSessionAlbum else {
+                    return TrackContextMenu.createMenuItems(
+                        for: selection,
+                        playlistManager: playlistManager,
+                        currentContext: .library
+                    )
+                }
+                // Files outside the library get the player bar's menu, one at a time.
+                guard selection.count == 1, let track = selection.first else { return [] }
+                return TrackContextMenu.createPlayerViewMenuItems(for: track, playlistManager: playlistManager)
+            }
+        )
+    }
     
     private var loadingView: some View {
         ActivityAnimation(size: .large)
@@ -499,16 +566,7 @@ extension EntityDetailView {
 
         let fetchedTracks = sessionTracks ?? fetchLibraryTracks()
 
-        globalFallbackSortOrder = TrackSortPreferences.loadGlobal()
-
-        // Albums and people use local presentation ordering; everything else follows the global sort.
-        if entity is AlbumEntity {
-            trackTableSortOrder = Track.albumSortOrder
-        } else if isPersonEntity {
-            trackTableSortOrder = Track.artistSortOrder
-        } else {
-            trackTableSortOrder = globalFallbackSortOrder
-        }
+        resetSortOrder()
 
         self.tracks = fetchedTracks
 
@@ -520,6 +578,17 @@ extension EntityDetailView {
         }
 
         self.isLoading = false
+    }
+
+    /// What is listed by album starts in track order, on this page only; a flat list follows the
+    /// library-wide sort.
+    private func resetSortOrder() {
+        globalFallbackSortOrder = TrackSortPreferences.loadGlobal()
+        switch trackGrouping {
+        case .disc: trackTableSortOrder = Track.albumSortOrder
+        case .none: trackTableSortOrder = globalFallbackSortOrder
+        case .albumAndDisc, .artistAlbum, .playlistAlbum: trackTableSortOrder = Track.artistSortOrder
+        }
     }
 
     private func fetchLibraryTracks() -> [Track] {

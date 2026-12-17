@@ -142,18 +142,16 @@ struct TrackTableOptionsDropdown: View {
     private let showCustomSort: Bool
     private let usesGlobalSortOrder: Bool
     private let showsArtistGroupingOptions: Bool
+    /// True where an artist's songs are listed by album: the albums have a sort of their own.
+    private let showsArtistAlbumSort: Bool
+    /// True where the sort is for the tracks within an album, which are all of the same one.
+    private let sortsWithinAlbums: Bool
     /// True over a grid of albums: only what orders albums is offered, and no row size.
     private let sortsAlbums: Bool
     @State private var isCustomSort = false
 
     @AppStorage("groupArtistTracksByAlbum")
     private var groupsArtistTracksByAlbum = true
-
-    @AppStorage("artistAlbumGroupsAscending")
-    private var artistAlbumGroupsAscending = true
-
-    @AppStorage("artistAlbumGroupSortField")
-    private var artistAlbumGroupSortField: ArtistAlbumGroupSortField = .albumName
 
     init(
         sortOrder: Binding<[KeyPathComparator<Track>]>,
@@ -162,6 +160,8 @@ struct TrackTableOptionsDropdown: View {
         showCustomSort: Bool = false,
         usesGlobalSortOrder: Bool = true,
         showsArtistGroupingOptions: Bool = false,
+        showsArtistAlbumSort: Bool = false,
+        sortsWithinAlbums: Bool = false,
         sortsAlbums: Bool = false
     ) {
         self._sortOrder = sortOrder
@@ -170,6 +170,8 @@ struct TrackTableOptionsDropdown: View {
         self.showCustomSort = showCustomSort
         self.usesGlobalSortOrder = usesGlobalSortOrder
         self.showsArtistGroupingOptions = showsArtistGroupingOptions
+        self.showsArtistAlbumSort = showsArtistAlbumSort
+        self.sortsWithinAlbums = sortsWithinAlbums
         self.sortsAlbums = sortsAlbums
     }
 
@@ -191,7 +193,8 @@ struct TrackTableOptionsDropdown: View {
     }
 
     private var sortFields: [TrackSortField] {
-        sortsAlbums ? TrackSortField.albumSortFields : TrackSortField.sortFields
+        if sortsAlbums { return TrackSortField.albumSortFields }
+        return TrackSortField.sortFields.filter { !sortsWithinAlbums || $0 != .album }
     }
 
     private var canChangeSortOrder: Bool {
@@ -200,6 +203,14 @@ struct TrackTableOptionsDropdown: View {
 
     var body: some View {
         Menu {
+            if showsArtistAlbumSort {
+                Menu("Sort albums by") {
+                    ArtistAlbumSortItems(title: "Sort albums by")
+                }
+
+                Divider()
+            }
+
             Section(sortsAlbums ? "Sort albums by" : "Sort tracks by") {
                 ForEach(sortFields, id: \.self) { field in
                     Toggle(field.displayName, isOn: Binding(
@@ -233,27 +244,7 @@ struct TrackTableOptionsDropdown: View {
 
                     if groupsArtistTracksByAlbum {
                         Menu("Sort groups by") {
-                            Section("Sort groups by") {
-                                ForEach(ArtistAlbumGroupSortField.allCases, id: \.self) { field in
-                                    Toggle(field.displayName, isOn: Binding(
-                                        get: { artistAlbumGroupSortField == field },
-                                        set: { _ in artistAlbumGroupSortField = field }
-                                    ))
-                                }
-                            }
-
-                            Divider()
-
-                            Section("Sort order") {
-                                Toggle("Ascending", isOn: Binding(
-                                    get: { artistAlbumGroupsAscending },
-                                    set: { _ in artistAlbumGroupsAscending = true }
-                                ))
-                                Toggle("Descending", isOn: Binding(
-                                    get: { !artistAlbumGroupsAscending },
-                                    set: { _ in artistAlbumGroupsAscending = false }
-                                ))
-                            }
+                            ArtistAlbumSortItems(title: "Sort groups by")
                         }
                     } else {
                         Button("Sort groups by") {}

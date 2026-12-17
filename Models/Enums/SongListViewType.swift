@@ -1,7 +1,7 @@
 import Foundation
 
-/// How a playlist's page lists its songs. Raw values are persisted per playlist.
-enum PlaylistViewType: String, CaseIterable, Identifiable {
+/// How the page of a playlist or an artist lists its songs. Raw values are persisted.
+enum SongListViewType: String, CaseIterable, Identifiable {
     case songs
     case groupedByAlbum
     case albums

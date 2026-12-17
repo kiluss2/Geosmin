@@ -70,6 +70,8 @@ Each feature is described in detail, with its code and commits, in [docs/FORK.md
   original is backed up before the first write.
 - **View a playlist by album.** Show any playlist as a plain list, grouped by album, or as a
   grid of album covers. Each playlist remembers its view and its own sort.
+- **View an artist by album.** An artist's page has the same three views, and its albums sort by
+  name, year or date added. Each artist's page remembers its view.
 - **Undo removing tracks from a playlist** (⌘Z), back to their old positions.
 - **Move to Trash, with Undo.** Trash a track's file from its context menu; Undo puts the
   file back with its play count, favorite, playlist positions and queue entries.

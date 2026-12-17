@@ -3,7 +3,10 @@ import SwiftUI
 enum TrackGrouping {
     case none
     case disc
+    /// An artist's albums, disc by disc, unless the Library tab's "Group tracks by" is off.
     case albumAndDisc
+    /// An artist's albums, disc by disc, on a page that has its own choice of view.
+    case artistAlbum
     /// A playlist's albums, each holding only the tracks in the playlist.
     case playlistAlbum
 }

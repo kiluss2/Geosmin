@@ -21,6 +21,9 @@ struct AlbumGroup: Identifiable {
     let discGroups: [DiscGroup]
 
     var showsDiscGroups: Bool { discGroups.count > 1 }
+
+    /// The tracks in the order the album shows them.
+    var listedTracks: [Track] { showsDiscGroups ? discGroups.flatMap(\.tracks) : tracks }
 }
 
 struct ArtistTrackSection: Identifiable {
@@ -78,7 +81,7 @@ enum ArtistTrackGrouper {
                 ArtistTrackSection(
                     id: "\(String(describing: album.id))-\(disc.number)",
                     albumName: index == 0 ? album.name : nil,
-                    albumTracks: index == 0 ? album.discGroups.flatMap(\.tracks) : nil,
+                    albumTracks: index == 0 ? album.listedTracks : nil,
                     discNumber: disc.number,
                     tracks: disc.tracks
                 )
@@ -99,7 +102,7 @@ enum ArtistTrackGrouper {
         }
     }
 
-    private static func albumGroupID(for track: Track) -> AlbumGroupID {
+    static func albumGroupID(for track: Track) -> AlbumGroupID {
         if let albumId = track.albumId {
             return .database(albumId)
         }
@@ -136,6 +139,8 @@ enum ArtistTrackGrouper {
         case .albumName:
             comparison = left.name.localizedCaseInsensitiveCompare(right.name)
         case .year:
+            // Albums without a year stand last in both directions.
+            if (left.year == nil) != (right.year == nil) { return left.year != nil }
             comparison = compare(left.year ?? 0, right.year ?? 0)
         case .dateAdded:
             comparison = compare(left.dateAdded ?? .distantPast, right.dateAdded ?? .distantPast)
@@ -145,14 +150,13 @@ enum ArtistTrackGrouper {
             return ascending ? comparison == .orderedAscending : comparison == .orderedDescending
         }
 
+        // Albums of one year or date, or of no year, stand A to Z in both directions.
         let nameComparison = left.name.localizedCaseInsensitiveCompare(right.name)
         if nameComparison != .orderedSame {
-            return ascending ? nameComparison == .orderedAscending : nameComparison == .orderedDescending
+            return nameComparison == .orderedAscending
         }
 
-        let leftID = String(describing: left.id)
-        let rightID = String(describing: right.id)
-        return ascending ? leftID < rightID : leftID > rightID
+        return String(describing: left.id) < String(describing: right.id)
     }
 
     private static func compare<T: Comparable>(_ left: T, _ right: T) -> ComparisonResult {

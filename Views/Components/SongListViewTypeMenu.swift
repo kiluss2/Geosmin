@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Chooses how a playlist lists its songs. The button shows the current choice and sits
-/// beside the sort menu, with the same look.
-struct PlaylistViewTypeMenu: View {
-    @Binding var viewType: PlaylistViewType
+/// Chooses how a playlist or an artist's page lists its songs. The button shows the current choice
+/// and sits beside the sort menu, with the same look.
+struct SongListViewTypeMenu: View {
+    @Binding var viewType: SongListViewType
 
     var body: some View {
         Menu {
             Picker("View as", selection: $viewType) {
-                ForEach(PlaylistViewType.allCases) { type in
+                ForEach(SongListViewType.allCases) { type in
                     Label(type.displayName, systemImage: type.icon)
                         .tag(type)
                 }

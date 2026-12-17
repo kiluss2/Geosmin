@@ -462,7 +462,7 @@ struct TrackTableView: View {
     }
 
     private var showsAlbumSections: Bool {
-        effectiveGrouping == .albumAndDisc || effectiveGrouping == .playlistAlbum
+        [.albumAndDisc, .artistAlbum, .playlistAlbum].contains(effectiveGrouping)
     }
 
     private var effectiveGrouping: TrackGrouping {
@@ -661,7 +661,7 @@ private extension TrackTableView {
             return
         }
 
-        guard grouping == .albumAndDisc else {
+        guard grouping == .albumAndDisc || grouping == .artistAlbum else {
             artistTrackSections = []
             return
         }

@@ -30,24 +30,7 @@ struct PlaylistAlbum: Identifiable {
     private init(key: PlaylistAlbumKey, tracks: [Track]) {
         self.key = key
         self.tracks = tracks
-        let year = tracks.first { $0.year != LibraryFilterType.years.unknownPlaceholder && !$0.year.isEmpty }?.year
-        self.entity = AlbumEntity(
-            name: tracks.first?.album ?? LibraryFilterType.albums.unknownPlaceholder,
-            trackCount: tracks.count,
-            artworkData: tracks.lazy.compactMap(\.albumArtworkData).first,
-            albumId: tracks.first?.albumId,
-            year: year,
-            artistName: Self.artistName(of: tracks)
-        )
-    }
-
-    /// The album artist, or the artist when every track has the same one.
-    private static func artistName(of tracks: [Track]) -> String? {
-        if let albumArtist = tracks.lazy.compactMap(\.albumArtist).first(where: { !$0.isEmpty }) {
-            return LibraryFilterType.albumArtists.localizedDisplay(albumArtist)
-        }
-        guard let first = tracks.first, tracks.allSatisfy({ $0.artist == first.artist }) else { return nil }
-        return first.displayArtist
+        self.entity = AlbumEntity(of: tracks)
     }
 }
 
