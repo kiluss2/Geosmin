@@ -103,7 +103,10 @@ extension PlaybackManager {
             || latest?.bitrate != streamFormat?.bitrate
             || latest?.sampleRate != streamFormat?.sampleRate
             || latest?.channelCount != streamFormat?.channelCount else { return }
+        let rateChanged = latest?.sampleRate != streamFormat?.sampleRate
         streamFormat = latest
+        // A stream's format can arrive after its start, or change mid-stream.
+        if rateChanged, latest != nil, radioConnectionPhase == .playing { followSourceSampleRate() }
     }
 
     var nowPlayingSource: NowPlayingSource? {
@@ -164,6 +167,8 @@ extension PlaybackManager {
         radioConnectionPhase = .connecting
         streamMetadata = [:]
         streamFormat = nil
+        // The stream's rate arrives with its format; until then a device change keeps its rate.
+        OutputSampleRateManager.shared.sourceDidChange(sampleRate: nil)
         stationListenSeconds = 0
         stationPlayCredited = false
 
@@ -257,6 +262,7 @@ extension PlaybackManager {
 
         audioPlayer.stop()
         audioPlayer.setNowPlayingMetadata(nil)
+        OutputSampleRateManager.shared.sourceDidChange(sampleRate: nil)
         clearStation()
         isPlaying = false
         currentTime = 0
@@ -305,6 +311,7 @@ extension PlaybackManager {
         cancelConnectWatchdog()
         radioConnectionPhase = .stopped
         audioPlayer.stop()
+        OutputSampleRateManager.shared.sourceDidChange(sampleRate: nil)
         isBuffering = false
         stationListenSeconds = 0
         stationPlayCredited = false
@@ -363,6 +370,7 @@ extension PlaybackManager {
                 self.radioConnectionPhase = .stopped
                 self.isPlaying = false
                 self.isBuffering = false
+                OutputSampleRateManager.shared.sourceDidChange(sampleRate: nil)
             }
             if let entryId {
                 self.errorReportedEntryIds.insert(entryId)
@@ -416,7 +424,10 @@ extension PlaybackManager {
         case .buffering:
             radioConnectionPhase = radioConnectionPhase == .playing ? .reconnecting : .connecting
         case .playing:
+            let reconnected = radioConnectionPhase == .reconnecting
             radioConnectionPhase = .playing
+            // A format change seen while reconnecting wasn't handed on yet.
+            if reconnected { followSourceSampleRate() }
         case .stopped:
             radioConnectionPhase = .stopped
         case .ready, .paused:

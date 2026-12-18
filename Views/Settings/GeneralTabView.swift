@@ -32,6 +32,9 @@ struct GeneralTabView: View {
     @AppStorage("automaticUpdatesEnabled")
     private var automaticUpdatesEnabled = true
 
+    @AppStorage(OutputSampleRateManager.enabledKey)
+    private var matchOutputSampleRate = false
+
     var body: some View {
         Form {
             Section("Behavior") {
@@ -88,6 +91,12 @@ struct GeneralTabView: View {
                 replayGainPreampRow
                     .disabled(!replayGainEnabled)
                     .padding(.leading, dependentIndent)
+
+                Toggle("Match output sample rate", isOn: $matchOutputSampleRate)
+                    .help("Switches a wired output device, such as a USB DAC, to each song's sample rate so the song isn't converted. Bluetooth and AirPlay devices are left alone.")
+                    .onChange(of: matchOutputSampleRate) {
+                        OutputSampleRateManager.shared.settingDidChange()
+                    }
             }
 
             DefaultPlayerSection(manager: .shared)

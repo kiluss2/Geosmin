@@ -29,6 +29,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 16 | [Deleted duplicates leave the library, their song stays in playlists](#16-deleted-duplicates-leave-the-library-their-song-stays-in-playlists) | 2026-12-16 | `bc13176` `34c90d0` |
 | 17 | [Make Geosmin the default player](#17-make-geosmin-the-default-player) | 2026-12-17 | `097e793` |
 | 18 | [View an artist by album](#18-view-an-artist-by-album) | 2026-12-17 | `0c9abe9` |
+| 19 | [Match the output sample rate to each song](#19-match-the-output-sample-rate-to-each-song) | 2026-12-18 | |
 
 ## 1. Open audio files and M3U playlists from Finder
 
@@ -435,6 +436,48 @@ card), `Track+FavoriteChanges.swift`,
 `SongListViewTypeMenu.swift`, `TrackViews/ArtistTrackGrouper.swift` (grouping and order),
 `TrackViews/TrackTableOptionsDropdown.swift`.
 
+## 19. Match the output sample rate to each song
+
+**Settings > General > Playback > Match output sample rate** switches the output device to the
+sample rate of each song or stream as it starts, so macOS doesn't convert it. Off by default.
+
+- It changes only the device macOS plays to, and only a wired one with a choice of rates: a USB
+  DAC, USB headphones, the Mac's own speakers. Bluetooth and AirPlay devices (their rate is fixed
+  by the link), virtual and aggregate devices, and a device another app holds exclusively are left
+  alone, as is a device whose kind CoreAudio doesn't report.
+- When the device can't run at the song's rate but has higher ones, it takes the lowest higher
+  rate that is a whole multiple of the song's (24 kHz gives 48), else the lowest higher rate.
+  When every rate is lower, it takes the device's top rate, or a rate that divides the song's
+  evenly and is nearly as high (96 kHz on headphones that stop at 48 kHz gives 48; 88.2 kHz
+  gives 44.1).
+- Switching to another device while a song or stream is loaded applies its rate to the new
+  device. After Stop, a newly plugged device is left alone; when the queue just runs out, the
+  last song's rate still applies.
+- A change of rate makes the device reconfigure, which leaves it silent for a moment: about 0.2 s
+  for the Mac's speakers, 1.5 to 2.5 s for some USB headphones. The engine goes on counting
+  through it, so Geosmin then takes the song back to where it stood when the rate was set: a
+  song whose rate differs from the one before starts after the silence, from its beginning. A
+  stream can't go back and loses that moment. A seek made during the switch is kept. With
+  crossfade on, the engine reports the next song as started only once the overlap ends:
+  the overlap plays at the old rate (macOS converts it), then the switch and its silence follow.
+- The device keeps the last rate set when the option is turned off. Other apps keep playing;
+  macOS converts their sound to the new rate.
+
+A song's rate is the one read from its file when it was added or opened; the rate the engine
+decoded is used for streams and for files whose rate couldn't be read. A song resumed at its
+saved position after a relaunch is matched too. A stream's rate is followed when the engine
+reports its format: at the start, after a reconnect, then at the next title change or buffering
+event, so a stream that changes rate mid-way without any of these keeps the old one. A rate
+another app sets on the device is put right at the next song. Volume below 100% in Geosmin, the
+equalizer, ReplayGain and crossfade still change the samples.
+
+Code: `Core/Playback/OutputRateChoice.swift` (the choice), `Managers/OutputSampleRateManager.swift`
+(CoreAudio), `PlaybackManager.followSourceSampleRate()` and the calls to it and to
+`OutputSampleRateManager.sourceDidChange` in `PlaybackManager.swift` and `PlaybackRadio.swift`,
+`PlaybackManager.audioPlayerDidChangeAudioRoute` (the way back after a switch, fed by Crescendo's
+route event through `CrescendoPlaybackBackend.swift` and `PlaybackEngine.swift`),
+`Views/Settings/GeneralTabView.swift`.
+
 ## Tests
 
 The project has no test target. Logic that builds without the rest of the app,
@@ -445,6 +488,7 @@ sh Tests/run.sh
 ```
 
 It compiles `Core/EntitySearch.swift`, `Core/PlaylistAlbums.swift`, `Core/PlaylistFile/`,
-`Core/Playback/DTSWave.swift`, `Core/DefaultPlayer/` and `Managers/DefaultPlayerManager.swift` with
+`Core/Playback/DTSWave.swift`, `Core/Playback/OutputRateChoice.swift`, `Core/DefaultPlayer/` and
+`Managers/DefaultPlayerManager.swift` with
 the checks in `Tests/` and prints one `PASS` line per program. Everything else was verified by hand
 on a Debug build.

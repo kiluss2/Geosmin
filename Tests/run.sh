@@ -37,3 +37,9 @@ swiftc -O -o "$out/DefaultPlayerTests" \
     "$root/Tests/Support/Harness.swift" \
     "$root"/Tests/DefaultPlayerTests/*.swift
 "$out/DefaultPlayerTests"
+
+swiftc -O -o "$out/OutputRateChoiceTests" \
+    "$root/Core/Playback/OutputRateChoice.swift" \
+    "$root/Tests/Support/Harness.swift" \
+    "$root/Tests/OutputRateChoiceTests/main.swift"
+"$out/OutputRateChoiceTests"

@@ -138,6 +138,13 @@ class PlaybackManager: NSObject, ObservableObject {
     var injectedNext: InjectedNext?
     var queueObservers: Set<AnyCancellable> = []
 
+    /// Where the track stood when Match output sample rate asked the device for a new rate. The
+    /// device is silent while it reconfigures (about 2 s for some USB headphones), yet the engine
+    /// then goes on from the time that has passed, so the track goes back to this point. Main
+    /// thread.
+    var outputRateRewind: (entryId: AudioEntryId, position: Double, uptime: TimeInterval)?
+    var outputRateObserver: AnyCancellable?
+
     struct MirroredEntry {
         let entryId: AudioEntryId
         let track: Track
@@ -173,6 +180,7 @@ class PlaybackManager: NSObject, ObservableObject {
         restoreAudioEffectsSettings()
         observeRepeatModeForLookahead()
         observeStationEdits()
+        observeOutputRateChanges()
     }
 
     deinit {
@@ -331,6 +339,7 @@ class PlaybackManager: NSObject, ObservableObject {
         // not reinstall its track over a queue the user has just emptied.
         beginSourceGeneration()
         audioPlayer.stop()
+        OutputSampleRateManager.shared.sourceDidChange(sampleRate: nil)
         clearStation()
         currentTrack = nil
         currentFullTrack = nil
@@ -353,6 +362,8 @@ class PlaybackManager: NSObject, ObservableObject {
         // in MetadataEngine so hard refresh on library should resolve this.
         let engineDuration = audioPlayer.duration
         let clampedTime = engineDuration > 0 ? min(time, engineDuration) : time
+        // A seek made while the device switches rate wins over the way back to where it stood.
+        outputRateRewind = nil
         audioPlayer.seek(to: clampedTime)
         currentTime = clampedTime
         restoredPosition = clampedTime
@@ -810,6 +821,9 @@ extension PlaybackManager: AudioPlayerDelegate {
                 self.isBuffering = false
                 self.currentTime = self.audioPlayer.currentPlaybackProgress
                 self.refreshStreamFormat()
+                // Unconditional: the format may have arrived while still connecting, when
+                // refreshStreamFormat doesn't pass it on.
+                self.followSourceSampleRate()
                 Logger.info("Radio stream connected: \(station.name)")
                 return
             }
@@ -832,7 +846,51 @@ extension PlaybackManager: AudioPlayerDelegate {
                 Logger.warning("Started an entry the mirror cannot name: \(entryId.id)")
             }
             self.currentTime = self.audioPlayer.currentPlaybackProgress
+            self.followSourceSampleRate()
             Logger.info("Track started playing: \(entryId.id)")
+        }
+    }
+
+    /// Hands the rate of what just started to Settings > General > Match output sample rate.
+    /// A track's rate comes from the library, tied to the entry just adopted: on a gapless or
+    /// crossfaded advance the engine's format may still be the outgoing track's. The engine's
+    /// format covers streams and tracks the library has no rate for.
+    func followSourceSampleRate() {
+        let libraryRate = currentStation == nil ? currentTrack?.sampleRate.flatMap { $0 > 0 ? Double($0) : nil } : nil
+        let rate = libraryRate ?? audioPlayer.currentStreamFormat?.sampleRate
+        OutputSampleRateManager.shared.sourceDidChange(sampleRate: rate)
+    }
+
+    func observeOutputRateChanges() {
+        // Posted on main, so recorded in the same turn.
+        outputRateObserver = NotificationCenter.default
+            .publisher(for: OutputSampleRateManager.didSetRateNotification)
+            .sink { [weak self] _ in
+                guard let self, self.currentStation == nil, let entryId = self.currentEntryId else { return }
+                self.outputRateRewind = (
+                    entryId: entryId,
+                    position: self.audioPlayer.currentPlaybackProgress,
+                    uptime: ProcessInfo.processInfo.systemUptime
+                )
+            }
+    }
+
+    func audioPlayerDidChangeAudioRoute(player: PlaybackEngine, resumedAt time: Double) {
+        DispatchQueue.main.async {
+            guard let rewind = self.outputRateRewind else { return }
+            // Only a reconfigure that follows the set, while the same track is still loaded.
+            guard ProcessInfo.processInfo.systemUptime - rewind.uptime < 4,
+                  rewind.entryId == self.currentEntryId,
+                  self.currentStation == nil else {
+                self.outputRateRewind = nil
+                return
+            }
+            // A route event that didn't move on (the switch to a new device, before its
+            // reconfigure) leaves the way back for the reconfigure's own event.
+            guard time - rewind.position > 0.1 else { return }
+            self.outputRateRewind = nil
+            Logger.info("Output sample rate: back to \(rewind.position)s, playback went on at \(time)s while the device switched")
+            self.seekTo(time: rewind.position)
         }
     }
     
@@ -907,6 +965,8 @@ extension PlaybackManager: AudioPlayerDelegate {
                 if let track = self.currentTrack {
                     self.publishNowPlayingMetadata(for: track)
                 }
+                // Nor does it reach Match output sample rate.
+                self.followSourceSampleRate()
                 if self.audioPlayer.seek(to: pending.position) {
                     self.currentTime = pending.position
                     self.audioPlayer.resume()

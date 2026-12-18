@@ -385,6 +385,10 @@ final class CrescendoPlaybackBackend: PlaybackBackend {
         backendDelegate?.backendDidSkipQueueEntry(entryId: AudioEntryId(id: entryId.id))
     }
 
+    func handleAudioRoute(resumedAt time: TimeInterval) {
+        backendDelegate?.backendDidChangeAudioRoute(resumedAt: time)
+    }
+
     func handleAudioRouteProfile(_ profile: CrescendoAudioRouteProfile) {
         switch profile {
         case .standard:
@@ -528,6 +532,10 @@ private final class CrescendoDelegateBridge: CrescendoPlayerDelegate {
         metadata: [String: String]
     ) {
         owner?.handleStreamMetadata(entryId: entryId, metadata: metadata)
+    }
+
+    func playerDidChangeAudioRoute(_ player: CrescendoPlayer, resumedAt time: TimeInterval) {
+        owner?.handleAudioRoute(resumedAt: time)
     }
 
     func playerDidChangeAudioRouteProfile(_ player: CrescendoPlayer, profile: CrescendoAudioRouteProfile) {

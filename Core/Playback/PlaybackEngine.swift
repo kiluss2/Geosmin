@@ -95,8 +95,8 @@ public struct QueueEntry {
 
 // MARK: - Stream Format
 
-/// Populated for files and streams alike, but only read for streams, which have no
-/// stored library metadata.
+/// Populated for files and streams alike. Read for streams, which have no stored library
+/// metadata, and for tracks the library has no sample rate for (Match output sample rate).
 public struct StreamFormat: Equatable {
     public let sampleRate: Double
     public let channelCount: Int
@@ -165,6 +165,8 @@ public protocol AudioPlayerDelegate: AnyObject {
         entryId: AudioEntryId,
         metadata: [String: String]
     )
+    /// The output device changed or reconfigured and playback went on from `time`.
+    func audioPlayerDidChangeAudioRoute(player: PlaybackEngine, resumedAt time: Double)
 }
 
 // MARK: - Default Implementations
@@ -177,6 +179,7 @@ public extension AudioPlayerDelegate {
         entryId: AudioEntryId,
         metadata: [String: String]
     ) {}
+    func audioPlayerDidChangeAudioRoute(player: PlaybackEngine, resumedAt time: Double) {}
 }
 
 // MARK: - Backend Abstraction
@@ -300,6 +303,7 @@ protocol PlaybackBackendDelegate: AnyObject {
     func backendDidFinishBuffering(with entryId: AudioEntryId)
     func backendDidSkipQueueEntry(entryId: AudioEntryId)
     func backendDidReadStreamMetadata(entryId: AudioEntryId, metadata: [String: String])
+    func backendDidChangeAudioRoute(resumedAt time: Double)
 }
 
 // MARK: - PlaybackEngine Facade
@@ -574,5 +578,9 @@ extension PlaybackEngine: PlaybackBackendDelegate {
 
     func backendDidReadStreamMetadata(entryId: AudioEntryId, metadata: [String: String]) {
         delegate?.audioPlayerDidReadStreamMetadata(player: self, entryId: entryId, metadata: metadata)
+    }
+
+    func backendDidChangeAudioRoute(resumedAt time: Double) {
+        delegate?.audioPlayerDidChangeAudioRoute(player: self, resumedAt: time)
     }
 }
