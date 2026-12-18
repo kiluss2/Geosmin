@@ -29,7 +29,7 @@ When a feature is added or changed, update its section here in the same commit.
 | 16 | [Deleted duplicates leave the library, their song stays in playlists](#16-deleted-duplicates-leave-the-library-their-song-stays-in-playlists) | 2026-12-16 | `bc13176` `34c90d0` |
 | 17 | [Make Geosmin the default player](#17-make-geosmin-the-default-player) | 2026-12-17 | `097e793` |
 | 18 | [View an artist by album](#18-view-an-artist-by-album) | 2026-12-17 | `0c9abe9` |
-| 19 | [Match the output sample rate to each song](#19-match-the-output-sample-rate-to-each-song) | 2026-12-18 | |
+| 19 | [Match the output sample rate to each song](#19-match-the-output-sample-rate-to-each-song) | 2026-12-18 | `b1e34f2` |
 
 ## 1. Open audio files and M3U playlists from Finder
 
